@@ -1714,7 +1714,7 @@ void cw() { // Процедура работы с ключом
 
       if (!cwkeydown) {                   // Если ключ НЕ БЫЛ НАЖАТ, то
         cwkeydown = true;                  // Запоминаем что ключ нажат
-        vfosetup();
+        if (cwtxen) vfosetup();
         cwsemitonegen();
       }
 
