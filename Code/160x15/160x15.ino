@@ -1246,7 +1246,7 @@ void mainscreen() { //Процедура рисования главного э�
 
 }
 
-
+/*
 void vfosetup() {
   if (txen) {
     if (band_setting.mode) {
@@ -1266,6 +1266,48 @@ void vfosetup() {
     }
     bpfset();
   }
+}
+*/
+void vfosetup() {
+  if (cwtxen) {
+    if (cwkeydown) { //CW TX
+      if (band_setting.mode) { // CW USB keyDOWN
+        si.set_freq((band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq),0,(general_setting.bfo_freq + general_setting.usb_lo_freq - (general_setting.cwtone * 10UL)));
+      }
+      else { // CW LSB keyDOWN
+        si.set_freq((band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq),0,(general_setting.bfo_freq + general_setting.lsb_lo_freq + (general_setting.cwtone * 10UL)));
+      }
+    }
+    else {
+      if (band_setting.mode) { // CW USB keyUP
+        si.set_freq((band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq),0,0);
+      }
+      else { // CW LSB keyUP
+        si.set_freq((band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq),0,0);
+      }
+    }
+  }
+  else if (txen) { //SSB TX
+    if (band_setting.mode) {
+      si.set_freq(
+        (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq),general_setting.usb_lo_freq,general_setting.bfo_freq);
+    }
+    else {
+      si.set_freq(
+        (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq),general_setting.lsb_lo_freq,general_setting.bfo_freq);
+    }
+  }
+  else { //SSB RX
+    if (band_setting.mode) {
+      si.set_freq(
+        (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq + general_setting.if_shift),(general_setting.usb_lo_freq + general_setting.if_shift),general_setting.bfo_freq);
+    }
+    else {
+      si.set_freq(
+        (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq + general_setting.if_shift),(general_setting.lsb_lo_freq + general_setting.if_shift),general_setting.bfo_freq);
+    }
+  }
+  bpfset();
 }
 
 
