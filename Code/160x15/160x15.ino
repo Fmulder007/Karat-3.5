@@ -1268,7 +1268,8 @@ void vfosetup() {
   }
 }
 */
-void vfosetup() {
+
+/*void vfosetup() {
   if (cwtxen) {
     if (cwkeydown) { //CW TX
       if (band_setting.mode) { // CW USB keyDOWN
@@ -1284,6 +1285,34 @@ void vfosetup() {
       }
       else { // CW LSB keyUP
         si.set_freq((band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq),0,0);
+      }
+    }
+  }*/
+  
+// Подача CW сигнала реализована методом сдвига usb_lo_freq/lsb_lo_freq на величину тона CW а так же подачей
+// логической "1" на Q7 дешифратора 74HC595, на длительность нахождения режима передачи CW,
+// который управляет цепью разбалансировки НЧ/ПЧ смесителя
+
+void vfosetup() {
+  if (cwtxen) {
+    if (cwkeydown) { // CW TX keyDOWN
+      if (band_setting.mode) { // CW USB
+        si.set_freq(
+          (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq),(general_setting.usb_lo_freq - (general_setting.cwtone * 10UL)),general_setting.bfo_freq);
+      }
+      else { // CW LSB
+        si.set_freq(
+          (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq),(general_setting.lsb_lo_freq + (general_setting.cwtone * 10UL)),general_setting.bfo_freq);
+      }
+    }
+    else { // CW keyUP
+      if (band_setting.mode) {
+        si.set_freq(
+          (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq),0,general_setting.bfo_freq);
+      }
+      else {
+        si.set_freq(
+          (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq),0,general_setting.bfo_freq);
       }
     }
   }
