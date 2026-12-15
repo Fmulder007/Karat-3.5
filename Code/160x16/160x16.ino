@@ -1849,7 +1849,7 @@ void bpfset() {
   bitSet(byteToSend, bpf_set); // Установка нужного бита управления ДПФ
   if (txen && general_setting.PowerDoubler && !toneen) bitSet(byteToSend, 5); //Установка разрешения работы удвоителя
   if (general_setting.ALC_RX)bitSet(byteToSend, 6); //Установка разрешения работы АРУ
-  if (cwtxen) bitSet(byteToSend, 7); // Включение CW-инжектора BFO
+  if (cwkeydown) bitSet(byteToSend, 7); // Включение CW-инжектора BFO
   digitalWrite(latchPin, LOW);
   shiftOut(dataPin, clockPin, MSBFIRST, byteToSend);
   digitalWrite(latchPin, HIGH);
