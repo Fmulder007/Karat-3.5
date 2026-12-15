@@ -1139,7 +1139,7 @@ void mainscreen() { //Процедура рисования главного э�
       menuValue((uint32_t)boundary * 100UL);
       display.print(F(" Граница ДПФ"));
       display.print(menu - 106);
-      display.print(F("kHz"));
+      display.print(F(" kHz"));
       break;
     }
 
