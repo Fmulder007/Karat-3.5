@@ -808,22 +808,6 @@ void drawPowerBar(uint8_t y, uint16_t pixels) {
   }
 }
 
-void menuValue(int32_t value, bool scale2 = false, bool zeroPad = false) {
-  if (scale2) display.setScale(2);
-  if (zeroPad && value < 10) display.print(F("0"));
-  display.println(value);
-  display.setScale(1);
-  display.print(menu);
-}
-
-void menuChoice(const __FlashStringHelper *value,
-                const __FlashStringHelper *label) {
-  display.println(value);
-  display.setScale(1);
-  display.print(menu);
-  display.println(label);
-}
-
 void mainscreen() { //Процедура рисования главного экрана
   display.clear();
   display.home();
@@ -986,99 +970,171 @@ void mainscreen() { //Процедура рисования главного э�
       break;
 
     case 2: //Меню 2 - шаг настройки
-      menuValue(arraystp[general_setting.stp] * 10UL);
+      display.println(arraystp[general_setting.stp] * 10UL);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Шаг Гц"));
       break;
 
     case 3: //Меню 3 - LSB|USB
-      menuChoice(band_setting.mode ? F("ВБП") : F("НБП"),
-                 F(" Выбор ВБП/НБП"));
+      if (band_setting.mode) {
+        display.println(F("ВБП"));
+      }
+      else
+      {
+        display.println(F("НБП"));
+      }
+      display.setScale(1);
+      display.print(menu);
+      display.println(F(" Выбор ВБП/НБП"));
       break;
 
     case 4: //Настройка IF - Shift
-      menuValue(general_setting.if_shift);
+      display.println(general_setting.if_shift);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Сдвиг ПЧ "));
       drawIcon8x8(0);
       display.println(F("Гц"));
       break;
 
     case 5: // Hi-Lo power
-      menuChoice(general_setting.PowerDoubler ? F("Высокая") : F("Низкая"),
-                 F(" Мощность УМ"));
+      if (general_setting.PowerDoubler) {
+        display.println(F("Высокая"));
+      }
+      else
+      {
+        display.println(F("Низкая"));
+      }
+      display.setScale(1);
+      display.print(menu);
+      display.println(F(" Мощность УМ"));
       break;
 
     case 6: // ALC-RX
-      menuChoice(general_setting.ALC_RX ? F("Выкл") : F("Вкл"),
-                 F(" АРУ ПРМ"));
+      if (general_setting.ALC_RX) {
+        display.println(F("Выкл"));
+      }
+      else
+      {
+        display.println(F("Вкл"));
+      }
+      display.setScale(1);
+      display.print(menu);
+      display.println(F(" АРУ ПРМ"));
       break;
 
     case 7: // ATT_RX
-      menuChoice(general_setting.ATT_RX ? F("On") : F("Off"),
-                 F(" ATT-RX On/Off"));
+      if (general_setting.ATT_RX) {
+        display.println(F("On"));
+      }
+      else
+      {
+        display.println(F("Off"));
+      }
+      display.setScale(1);
+      display.print(menu);
+      display.println(F(" ATT-RX On/Off"));
       break;
 
     //-----------------------------USER MENU Display-------------------------//
     case 20: //Настройка min_freq
-      menuValue(band_setting.min_freq * 100UL);
+      display.println(band_setting.min_freq * 100);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Мин. Частота "));
       drawIcon8x8(0);
       display.print(F("кГц"));
       break;
 
     case 21: //Настройка maxfreq
-      menuValue(band_setting.max_freq * 100UL);
+      display.println(band_setting.max_freq * 100);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Макс. Частота "));
       drawIcon8x8(0);
       display.print(F("кГц"));
       break;
 
     case 22: //Количество каналов
-      menuValue(general_setting.number_of_bands);
+      display.println(general_setting.number_of_bands);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Всего каналов"));
       break;
 
 
     case 23: //Меню 12 - Настройка Часов
-      menuValue(tm.Hour, false, true);
+      if (tm.Hour < 10) display.print(F("0"));
+      display.println(tm.Hour);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Уст. Часов"));
       break;
 
     case 24: //Меню 13 - Настройка Минут
-      menuValue(tm.Minute, false, true);
+      if (tm.Minute < 10) display.print(F("0"));
+      display.println(tm.Minute);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Уст. Минут"));
       break;
 
     case 25: //Меню 17 - CW-Delay
-      menuValue(general_setting.cwdelay * 10);
+      display.println(general_setting.cwdelay * 10);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Задержка ТЛГ"));
       break;
 
     case 26: //Меню 18 - CW-Tone
-      menuValue(general_setting.cwtone * 10);
+      display.println(general_setting.cwtone * 10);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Тон ТЛГ Гц"));
       break;
 
 
     case 27: //Меню 15 - Encoder Divider
-      menuValue(general_setting.mem_enc_div);
+      display.println(general_setting.mem_enc_div);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" !Делитель энкодера!"));
       break;
 
     case 28: //Меню 14 - Reverse Encoder
-      menuChoice(general_setting.reverse_encoder ? F("Да") : F("Нет"),
-                 F(" Реверс энкодера"));
+      if (general_setting.reverse_encoder) {
+        display.println(F("Да"));
+      }
+      else
+      {
+        display.println(F("Нет"));
+      }
+      display.setScale(1);
+      display.print(menu);
+      display.println(F(" Реверс энкодера"));
       break;
 
     //-------------------------------------SETUP MENU DISPLAY--------------------------------------//
 
     case 100: //Channel mode
-      menuChoice(general_setting.cmode ? F("Да") : F("Нет"),
-                 F(" Вкл кан. режим"));
+      if (general_setting.cmode) {
+        display.println(F("Да"));
+      }
+      else
+      {
+        display.println(F("Нет"));
+      }
+      display.setScale(1);
+      display.print(menu);
+      display.println(F(" Вкл кан. режим"));
       break;
 
 
     case 101: //Меню 10 - Настройка калибровки по питанию
-      menuValue(general_setting.batt_cal);
+      display.println(general_setting.batt_cal);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Батарея "));
       if (mybatt - 100 < 0) display.print(F("0"));
       display.print(mybatt / 10);
@@ -1088,7 +1144,9 @@ void mainscreen() { //Процедура рисования главного э�
       break;
 
     case 102: //Калибровка термодатчика
-      menuValue(general_setting.temp_cal);
+      display.println(general_setting.temp_cal);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Температура"));
       drawIcon8x8(1);
       drawIcon8x8(0);
@@ -1096,7 +1154,10 @@ void mainscreen() { //Процедура рисования главного э�
       break;
 
     case 103: //Настройка калибровки кварца
-      menuValue(general_setting.Si_Xtall_Freq, true);
+      display.setScale(2);
+      display.println(general_setting.Si_Xtall_Freq);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Калибровка кварца"));
       drawIcon8x8(0);
       display.print(F("Гц"));
@@ -1104,7 +1165,10 @@ void mainscreen() { //Процедура рисования главного э�
 
 
     case 104: //Настройка LO LSB
-      menuValue(general_setting.lsb_lo_freq, true);
+      display.setScale(2);
+      display.println(general_setting.lsb_lo_freq);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Опора НБП"));
       drawIcon8x8(0);
       display.print(F("Гц"));
@@ -1112,44 +1176,68 @@ void mainscreen() { //Процедура рисования главного э�
 
 
     case 105: //Настройка LO USB
-      menuValue(general_setting.usb_lo_freq, true);
+      display.setScale(2);
+      display.println(general_setting.usb_lo_freq);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Опора ВБП"));
       drawIcon8x8(0);
       display.print(F("Гц"));
       break;
 
     case 106: //Настройка BFO
-      menuValue(general_setting.bfo_freq, true);
+      display.setScale(2);
+      display.println(general_setting.bfo_freq);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Опора 2ПЧ "));
       drawIcon8x8(0);
       display.print(F("Гц"));
       break;
 
-    case 107: //Настройка границ ДПФ
-    case 108:
-    case 109:
-    case 110: {
-      uint8_t boundary;
-      switch (menu) {
-        case 107: boundary = general_setting.b1; break;
-        case 108: boundary = general_setting.b2; break;
-        case 109: boundary = general_setting.b3; break;
-        default:  boundary = general_setting.b4; break;
-      }
-      menuValue((uint32_t)boundary * 100UL);
-      display.print(F(" Граница ДПФ"));
-      display.print(menu - 106);
-      display.print(F(" kHz"));
+    case 107: //Настройка b1 bpf
+      display.println(general_setting.b1 * 100);
+      display.setScale(1);
+      display.print(menu);
+      display.print(F(" Граница ДПФ1 "));
+      display.print(F("kHz"));
       break;
-    }
+
+    case 108: //Настройка b2 bpf
+      display.println(general_setting.b2 * 100);
+      display.setScale(1);
+      display.print(menu);
+      display.print(F(" Граница ДПФ2 "));
+      display.print(F("kHz"));
+      break;
+
+    case 109: //Настройка b3 bpf
+      display.println(general_setting.b3 * 100);
+      display.setScale(1);
+      display.print(menu);
+      display.print(F(" Граница ДПФ3 "));
+      display.print(F("kHz"));
+      break;
+
+    case 110: //Настройка b4 bpf
+      display.println(general_setting.b4 * 100);
+      display.setScale(1);
+      display.print(menu);
+      display.print(F(" Граница ДПФ4 "));
+      display.print(F("kHz"));
+      break;
 
     case 111: //Backup Setting
-      menuValue(backup_index);
+      display.println(backup_index);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Резерв => 10"));
       break;
 
     case 112: //Restore setting
-      menuValue(restore_index);
+      display.println(restore_index);
+      display.setScale(1);
+      display.print(menu);
       display.print(F(" Восстанов => 10"));
       break;
   }
