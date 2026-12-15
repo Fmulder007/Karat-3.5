@@ -1293,7 +1293,7 @@ void mainscreen() { //Процедура рисования главного э�
 // логической "1" на Q7 дешифратора 74HC595, на длительность нахождения режима передачи CW,
 // который управляет цепью разбалансировки НЧ/ПЧ смесителя
 
-void vfosetup() {
+/*void vfosetup() {
   if (cwtxen) {
     if (cwkeydown) { // CW TX keyDOWN
       if (band_setting.mode) { // CW USB
@@ -1332,6 +1332,28 @@ void vfosetup() {
         (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq + general_setting.if_shift), (general_setting.lsb_lo_freq + general_setting.if_shift), general_setting.bfo_freq);
     }
   }
+  bpfset();
+  }*/
+
+void vfosetup() {
+  uint32_t lo_freq = band_setting.mode ? general_setting.usb_lo_freq : general_setting.lsb_lo_freq;
+  uint32_t f0 = band_setting.vfo_freq + general_setting.bfo_freq + lo_freq;
+  uint32_t f1 = lo_freq;
+
+  if (cwtxen && cwkeydown) { // CW keyDOWN
+    if (band_setting.mode) {
+      f1 -= general_setting.cwtone * 10UL; // USB
+    }
+    else {
+      f1 += general_setting.cwtone * 10UL; // LSB
+    }
+  }
+  else if (!cwtxen && !txen) { // RX
+    f0 += general_setting.if_shift;
+    f1 += general_setting.if_shift;
+  }
+
+  si.set_freq(f0, f1, general_setting.bfo_freq);
   bpfset();
 }
 
