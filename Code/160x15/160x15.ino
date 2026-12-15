@@ -86,8 +86,8 @@ struct general_set {
   uint8_t number_of_bands = 0; // Количество диапазонов.
   bool cmode = false; // Канальный режим.
   uint32_t bfo_freq = 34430000UL; // Начальная частота BFO при первом включении.
-  uint32_t lsb_lo_freq = 13558400UL; // Начальная частота опоры USB при первом включении.
-  uint32_t usb_lo_freq = 13561000UL; // Начальная частота опоры LSB при первом включении.
+  uint32_t lsb_lo_freq = 13558400UL; // Начальная частота опоры LSB при первом включении.
+  uint32_t usb_lo_freq = 13561000UL; // Начальная частота опоры USB при первом включении.
   uint32_t Si_Xtall_Freq = 32000000UL; // Начальная частота кварца синтезатора, Гц.
   uint8_t batt_cal = 208; // Начальная калибровка вольтметра.
   bool reverse_encoder = false; //Реверс энкодера.
@@ -271,7 +271,7 @@ tmElements_t tm;
 void setup() {
 
   Wire.setClock(100000L);
-  
+
   //PTT control setup
   pinMode (pttpin, INPUT); // PTT pin input
   pinMode (txenpin, OUTPUT); // TX control pin output
@@ -316,7 +316,7 @@ void setup() {
   timenow ();
   if (!digitalRead(myEncBtn)) menu = 100;
   display.init();
-  display.clear();  
+  display.clear();
   display.update();
   versionprint();
   mainscreen();
@@ -599,7 +599,7 @@ void readencoder() { // работа с енкодером
 
         case 4: //Переключение If-Shift.
           adjustValueBy(general_setting.if_shift, inc, dec,
-                        (int32_t)-3000, (int32_t)3000, (int32_t)50);
+                        (int32_t) - 3000, (int32_t)3000, (int32_t)50);
           vfosetup();
           break;
 
@@ -678,7 +678,7 @@ void readencoder() { // работа с енкодером
           break;
 
         case 102: //Калибровка термодатчика
-          adjustValue(general_setting.temp_cal, inc, dec, (int8_t)-30, (int8_t)30);
+          adjustValue(general_setting.temp_cal, inc, dec, (int8_t) - 30, (int8_t)30);
           break;
 
         case 103: //Частота кварца синтезатора
@@ -880,24 +880,24 @@ void mainscreen() { //Процедура рисования главного э�
             }
           }
         }
-		//display.rect(x00, 23, x00 + map(fwdpower, 1, 1024, 0, (127-x00)), 26, OLED_FILL);
-		//display.rect(x00, 28, x00 + map(revpower, 1, 1024, 0, (127-x00)), 31, OLED_FILL);
-		
-		//uint16_t fwdPixels = map(fwdpower, 1, 744, 0, (128-x00)<<2);
-		//uint16_t revPixels = map(revpower, 1, 744, 0, (128-x00)<<2);
+        //display.rect(x00, 23, x00 + map(fwdpower, 1, 1024, 0, (127-x00)), 26, OLED_FILL);
+        //display.rect(x00, 28, x00 + map(revpower, 1, 1024, 0, (127-x00)), 31, OLED_FILL);
 
-    uint16_t fwdPixels = fwdpower/3;
-    uint16_t revPixels = revpower/3;
-		
-		//if (fwdPixels >= 4) display.rect(x00, 23, x00 + (fwdPixels >> 2) - 1, 26, OLED_FILL);
-		//if (fwdPixels & 3) display.rect(x00 + (fwdPixels >> 2), 27 - (fwdPixels & 3), x00 + (fwdPixels >> 2), 26, OLED_FILL);
-    
-    
-		//if (revPixels >= 4) display.rect(x00, 28, x00 + (revPixels >> 2) - 1, 31, OLED_FILL);
-		//if (revPixels & 3) display.rect(x00 + (revPixels >> 2), 32 - (revPixels & 3), x00 + (revPixels >> 2), 31, OLED_FILL);
+        //uint16_t fwdPixels = map(fwdpower, 1, 744, 0, (128-x00)<<2);
+        //uint16_t revPixels = map(revpower, 1, 744, 0, (128-x00)<<2);
 
-    drawPowerBar(23, fwdPixels);
-    drawPowerBar(28, revPixels);
+        uint16_t fwdPixels = fwdpower / 3;
+        uint16_t revPixels = revpower / 3;
+
+        //if (fwdPixels >= 4) display.rect(x00, 23, x00 + (fwdPixels >> 2) - 1, 26, OLED_FILL);
+        //if (fwdPixels & 3) display.rect(x00 + (fwdPixels >> 2), 27 - (fwdPixels & 3), x00 + (fwdPixels >> 2), 26, OLED_FILL);
+
+
+        //if (revPixels >= 4) display.rect(x00, 28, x00 + (revPixels >> 2) - 1, 31, OLED_FILL);
+        //if (revPixels & 3) display.rect(x00 + (revPixels >> 2), 32 - (revPixels & 3), x00 + (revPixels >> 2), 31, OLED_FILL);
+
+        drawPowerBar(23, fwdPixels);
+        drawPowerBar(28, revPixels);
       }
       else {// Если прием, то рисовать температуру часы, полосу и диапазон
         //char ddot
@@ -1247,7 +1247,7 @@ void mainscreen() { //Процедура рисования главного э�
 }
 
 /*
-void vfosetup() {
+  void vfosetup() {
   if (txen) {
     if (band_setting.mode) {
       si.set_freq((band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq), general_setting.usb_lo_freq, general_setting.bfo_freq);
@@ -1266,7 +1266,7 @@ void vfosetup() {
     }
     bpfset();
   }
-}
+  }
 */
 
 /*void vfosetup() {
@@ -1288,7 +1288,7 @@ void vfosetup() {
       }
     }
   }*/
-  
+
 // Подача CW сигнала реализована методом сдвига usb_lo_freq/lsb_lo_freq на величину тона CW а так же подачей
 // логической "1" на Q7 дешифратора 74HC595, на длительность нахождения режима передачи CW,
 // который управляет цепью разбалансировки НЧ/ПЧ смесителя
@@ -1298,42 +1298,38 @@ void vfosetup() {
     if (cwkeydown) { // CW TX keyDOWN
       if (band_setting.mode) { // CW USB
         si.set_freq(
-          (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq),(general_setting.usb_lo_freq - (general_setting.cwtone * 10UL)),general_setting.bfo_freq);
+          (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq), (general_setting.usb_lo_freq - (general_setting.cwtone * 10UL)), general_setting.bfo_freq);
       }
       else { // CW LSB
         si.set_freq(
-          (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq),(general_setting.lsb_lo_freq + (general_setting.cwtone * 10UL)),general_setting.bfo_freq);
+          (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq), (general_setting.lsb_lo_freq + (general_setting.cwtone * 10UL)), general_setting.bfo_freq);
       }
     }
     else { // CW keyUP
       if (band_setting.mode) {
-        si.set_freq(
-          (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq),0,general_setting.bfo_freq);
+        si.set_freq((band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq), general_setting.usb_lo_freq, general_setting.bfo_freq);
       }
       else {
-        si.set_freq(
-          (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq),0,general_setting.bfo_freq);
+        si.set_freq((band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq), general_setting.lsb_lo_freq, general_setting.bfo_freq);
       }
     }
   }
   else if (txen) { //SSB TX
     if (band_setting.mode) {
-      si.set_freq(
-        (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq),general_setting.usb_lo_freq,general_setting.bfo_freq);
+      si.set_freq((band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq), general_setting.usb_lo_freq, general_setting.bfo_freq);
     }
     else {
-      si.set_freq(
-        (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq),general_setting.lsb_lo_freq,general_setting.bfo_freq);
+      si.set_freq((band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq), general_setting.lsb_lo_freq, general_setting.bfo_freq);
     }
   }
   else { //SSB RX
     if (band_setting.mode) {
       si.set_freq(
-        (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq + general_setting.if_shift),(general_setting.usb_lo_freq + general_setting.if_shift),general_setting.bfo_freq);
+        (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.usb_lo_freq + general_setting.if_shift), (general_setting.usb_lo_freq + general_setting.if_shift), general_setting.bfo_freq);
     }
     else {
       si.set_freq(
-        (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq + general_setting.if_shift),(general_setting.lsb_lo_freq + general_setting.if_shift),general_setting.bfo_freq);
+        (band_setting.vfo_freq + general_setting.bfo_freq + general_setting.lsb_lo_freq + general_setting.if_shift), (general_setting.lsb_lo_freq + general_setting.if_shift), general_setting.bfo_freq);
     }
   }
   bpfset();
@@ -1354,12 +1350,12 @@ void si5351correction() {
 
 
 /*
- * Кольцевая память AT24C32.
- * Общие настройки (0..39) сохраняют прежний формат и прежнюю CRC.
- * Диапазоны 0..30: 31 кольцо по 128 байт, запись 15 байт.
- * Выбор диапазона: отдельное кольцо 88 байт, запись 3 байта.
- * Внешний интерфейс: memory(MEM_READ) и memory(MEM_WRITE).
- */
+   Кольцевая память AT24C32.
+   Общие настройки (0..39) сохраняют прежний формат и прежнюю CRC.
+   Диапазоны 0..30: 31 кольцо по 128 байт, запись 15 байт.
+   Выбор диапазона: отдельное кольцо 88 байт, запись 3 байта.
+   Внешний интерфейс: memory(MEM_READ) и memory(MEM_WRITE).
+*/
 
 static uint8_t memoryGeneralBand = 0;
 static bool memoryInitialized = false;
@@ -1480,7 +1476,7 @@ static void memoryLoadGeneralSettings() {
 
 // Один проход по всем возможным начальным адресам кольца текущего диапазона.
 static bool memoryFindBandRecord(uint8_t targetBand, bool loadSettings,
-                                  uint8_t *latestRecord) {
+                                 uint8_t *latestRecord) {
   const uint16_t base = memoryBandBase(targetBand);
   uint8_t record[BAND_RECORD_SIZE];
   bool found = false;
@@ -1661,16 +1657,16 @@ bool memory(uint8_t command) {
     }
 
     uint8_t bandPosition = memoryBandHasRecord
-        ? (uint8_t)((memoryBandLastPos + BAND_RECORD_SIZE) % BAND_RING_SIZE) : 0;
+                           ? (uint8_t)((memoryBandLastPos + BAND_RECORD_SIZE) % BAND_RING_SIZE) : 0;
     uint8_t bandSequence = memoryBandHasRecord
-        ? (uint8_t)((memoryBandLastSeq + 1) & 0x0F) : 0;
+                           ? (uint8_t)((memoryBandLastSeq + 1) & 0x0F) : 0;
 
     if (!memoryStoreBandRecord(band, bandPosition, bandSequence)) return false;
 
     uint8_t selectionPosition = memorySelectionHasRecord
-        ? (uint8_t)((memorySelectionLastPos + BAND_LOG_RECORD_SIZE) % BAND_LOG_RING_SIZE) : 0;
+                                ? (uint8_t)((memorySelectionLastPos + BAND_LOG_RECORD_SIZE) % BAND_LOG_RING_SIZE) : 0;
     uint8_t selectionSequence = memorySelectionHasRecord
-        ? (uint8_t)(memorySelectionLastSeq + 1) : 0;
+                                ? (uint8_t)(memorySelectionLastSeq + 1) : 0;
 
     return memoryStoreSelectionRecord(selectionPosition, selectionSequence);
   }
@@ -1913,8 +1909,8 @@ static bool backupBandRingIsErased(uint8_t targetBand) {
 }
 
 static void backupRestoreActiveBandCache(uint8_t activeBand, bool hasRecord,
-                                         uint8_t lastPosition,
-                                         uint8_t lastSequence) {
+    uint8_t lastPosition,
+    uint8_t lastSequence) {
   memoryBandCacheValid = true;
   memoryBandHasRecord = hasRecord;
   memoryCachedBand = activeBand;
@@ -1943,8 +1939,8 @@ static bool backupValidateSlot(uint8_t slot) {
   if (backupReadByte((uint16_t)(base + BackupMap::CommitOffset)) != BackupMap::CommitMarker) return false;
 
   const uint16_t storedCrc =
-      (uint16_t)backupReadByte((uint16_t)(base + BackupMap::CrcOffset)) |
-      ((uint16_t)backupReadByte((uint16_t)(base + BackupMap::CrcOffset + 1U)) << 8);
+    (uint16_t)backupReadByte((uint16_t)(base + BackupMap::CrcOffset)) |
+    ((uint16_t)backupReadByte((uint16_t)(base + BackupMap::CrcOffset + 1U)) << 8);
 
   if (backupCalculateCrc16(base, BackupMap::CrcLength) != storedCrc) return false;
 
@@ -2071,8 +2067,8 @@ void backup(uint8_t slot) {
   for (uint8_t index = 0; index < BAND_RING_COUNT; index++) {
     if (index == savedBand) {
       const uint8_t sequence = activeHasRecord
-          ? (uint8_t)((activeLastSequence + 1U) & 0x0F)
-          : 0;
+                               ? (uint8_t)((activeLastSequence + 1U) & 0x0F)
+                               : 0;
       memoryMakeBandRecord(record, sequence, savedActiveSettings);
     }
     else if (!memoryFindBandRecord(index, false, record)) {
@@ -2148,8 +2144,8 @@ static bool backupVerifyRestoredImage(uint16_t slotBase,
 
     for (uint8_t position = 0; position < BAND_RING_SIZE; position++) {
       const uint8_t expected = (!empty && position < BAND_RECORD_SIZE)
-          ? expectedRecord[position]
-          : 0xFF;
+                               ? expectedRecord[position]
+                               : 0xFF;
       const uint8_t actual = AT24C32.readByte((word)(ringBase + position));
 
       if (actual != expected) return false;
@@ -2170,8 +2166,8 @@ static bool backupVerifyRestoredImage(uint16_t slotBase,
   const uint16_t selectionBase = memorySelectionBase();
   for (uint8_t position = 0; position < BAND_LOG_RING_SIZE; position++) {
     const uint8_t expected = (position < BAND_LOG_RECORD_SIZE)
-        ? selectionRecord[position]
-        : 0xFF;
+                             ? selectionRecord[position]
+                             : 0xFF;
     const uint8_t actual = AT24C32.readByte((word)(selectionBase + position));
     if (actual != expected) return false;
   }
