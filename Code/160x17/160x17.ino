@@ -498,7 +498,7 @@ void pushknob () {  // Обработка нажатия на кноб
       else {
         menu ++; //Переходим на меню дальше
         if (menu == 7) menu = 0; //Если меню 7 выйти на главный экран
-        if (menu > 30 && menu < 100) menu = 20; //Если меню > 29 но < 100 перейти на меню 20
+        if (menu > 30 && menu < 100) menu = 20; //Если меню > 30 но < 100 перейти на меню 20
         if (menu > 112) menu = 100; //Если меню больше 112 перейти на меню 100
       }
       if (!general_setting.number_of_bands && (menu == 1 || menu == 100)) menu++; // Если каналы не настроены, то нет меню 1 и 100
@@ -1103,7 +1103,7 @@ void mainscreen() { //Процедура рисования главного э�
       display.println(general_setting.cwWPM);
       display.setScale(1);
       display.print(menu);
-      display.print(F(" Скорость Paddle WPM"));
+      display.print(F(" Paddle WPM"));
       break;
 
     case 29: // Делитель импульсов энкодера.
