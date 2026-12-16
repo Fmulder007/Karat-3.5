@@ -53,6 +53,15 @@
 #define rxenpin 8 // ATU-100 en out pin.
 #define tonefreq 500 // Частота тонального сигнала для настройки TX.
 #define pttdelay 50 //Задержка выключения PTT.
+#ifndef CW_IAMBIC_MODE
+#define CW_IAMBIC_MODE 1          // 0 = Iambic A, 1 = Iambic B
+#endif
+#ifndef CW_PADDLE_SPEED_WPM
+#define CW_PADDLE_SPEED_WPM 20    // Скорость Paddle, слов в минуту
+#endif
+#ifndef CW_PADDLE_DEBOUNCE_MS
+#define CW_PADDLE_DEBOUNCE_MS 5   // Фильтрация дребезга контактов Paddle
+#endif
 #define minEncSpeed 1000 // Минимальная скорость вращения энкодера.
 
 // Пины управления ФНЧ передатчика
@@ -1739,21 +1748,25 @@ void cwsemitonegen() {
 }
 
 
-void cw() { // Процедура работы с ключом
-  if (!ptten) {
-    if (!digitalRead (dotpin)) {     //Если DOTpin=0, то:
-      cwkeycount++;     // счетчик ключа +1
+void cw() { // Единая процедура всех режимов CW
+  if (ptten) return;
+
+  // Режим 0: прежний BUG/обычный вертикальный ключ.
+  // Сохранена исходная логика фильтрации и управления передачей.
+  if (general_setting.cwtype == 0) {
+    if (!digitalRead (dotpin)) {     // Если DOTpin=0
+      cwkeycount++;
     }
-    else {              // Если нет контакта
-      cwkeycount = 0;    // Сбросить счетчики
+    else {
+      cwkeycount = 0;
       if (cwtxen) {
-        if (cwkeydown) {                 // Если ключ БЫЛ НАЖАТ раньше, то
-          cwkeyreleasetimer = millis();                       // Запоминаем время последнего отпускания ключа
-          cwkeydown = false;                                  // Запоминаем что ключ был отпущен
+        if (cwkeydown) {
+          cwkeyreleasetimer = millis();
+          cwkeydown = false;
           vfosetup();
           cwsemitonegen();
         }
-        if (!cwkeydown && ((millis() - cwkeyreleasetimer) >= (general_setting.cwdelay * 10))) {
+        if (!cwkeydown && ((millis() - cwkeyreleasetimer) >= (general_setting.cwdelay * 10UL))) {
           cwtxen = false;
           state = false;
           vfosetup();
@@ -1762,25 +1775,195 @@ void cw() { // Процедура работы с ключом
       }
     }
 
-    if (cwkeycount > 10)  {   // Если счетчик непрерывно нажатого ключа больше 10 то:
-      cwkeycount = 10;    // поддерживаем счетчик
+    if (cwkeycount > 10) {
+      cwkeycount = 10;
 
-      if (!cwkeydown) {                   // Если ключ НЕ БЫЛ НАЖАТ, то
-        cwkeydown = true;                  // Запоминаем что ключ нажат
+      if (!cwkeydown) {
+        cwkeydown = true;
         if (cwtxen) vfosetup();
         cwsemitonegen();
       }
 
-      if (!cwtxen && cwkeydown) {         // Если НЕ на передаче, но ключ нажат:
-        cwtxen = true;                    // Переводим трансивер на передачу в CW
+      if (!cwtxen && cwkeydown) {
+        cwtxen = true;
         state = true;
         vfosetup();
         cwsemitonegen();
       }
     }
+    return;
+  }
+
+  // Режим 1: двухрычажный Iambic Keyer.
+  // Вся память элементов и последовательность посылок находятся здесь,
+  // в той же cw(), что и обработка обычного ключа.
+  const uint32_t now = millis();
+  const uint32_t dotDurationMs = 1200UL / CW_PADDLE_SPEED_WPM;
+
+  static bool paddleInitialized = false;
+  static bool dotStable = false;
+  static bool dashStable = false;
+  static bool dotCandidate = false;
+  static bool dashCandidate = false;
+  static uint32_t dotCandidateSince = 0;
+  static uint32_t dashCandidateSince = 0;
+
+  static bool dotMemory = false;
+  static bool dashMemory = false;
+  static bool squeezeWasActive = false;
+  static bool bExtraPending = false;
+  static bool bExtraIsDash = false;
+
+  static bool elementActive = false;
+  static bool elementIsDash = false;
+  static uint32_t elementStartedAt = 0;
+  static uint32_t elementDurationMs = 0;
+  static uint32_t lastElementEnd = 0;
+  static bool haveElementEnd = false;
+
+  static bool lastElementIsDash = false;
+  static bool haveLastElement = false;
+
+  // Первичное чтение входов без искусственного нажатия после запуска.
+  if (!paddleInitialized) {
+    dotStable = (digitalRead(dotpin) == LOW);
+    dashStable = (digitalRead(dashpin) == LOW);
+    dotCandidate = dotStable;
+    dashCandidate = dashStable;
+    dotCandidateSince = now;
+    dashCandidateSince = now;
+    dotMemory = dotStable;
+    dashMemory = dashStable;
+    paddleInitialized = true;
+  }
+
+  // Неблокирующая фильтрация дребезга DOT.
+  const bool dotRaw = (digitalRead(dotpin) == LOW);
+  if (dotRaw != dotCandidate) {
+    dotCandidate = dotRaw;
+    dotCandidateSince = now;
+  }
+  else if (dotCandidate != dotStable &&
+           (now - dotCandidateSince) >= CW_PADDLE_DEBOUNCE_MS) {
+    dotStable = dotCandidate;
+    if (dotStable) dotMemory = true;
+  }
+
+  // Неблокирующая фильтрация дребезга DASH.
+  const bool dashRaw = (digitalRead(dashpin) == LOW);
+  if (dashRaw != dashCandidate) {
+    dashCandidate = dashRaw;
+    dashCandidateSince = now;
+  }
+  else if (dashCandidate != dashStable &&
+           (now - dashCandidateSince) >= CW_PADDLE_DEBOUNCE_MS) {
+    dashStable = dashCandidate;
+    if (dashStable) dashMemory = true;
+  }
+
+  // Фиксируем факт одновременного нажатия обоих рычагов.
+  if (dotStable && dashStable) {
+    squeezeWasActive = true;
+  }
+
+  // Оба рычага отпущены после squeeze.
+  // Iambic B добавляет один элемент, противоположный последнему переданному.
+  // Iambic A просто завершает текущий элемент.
+  if (squeezeWasActive && !dotStable && !dashStable) {
+    dotMemory = false;
+    dashMemory = false;
+#if CW_IAMBIC_MODE == 1
+    if (haveLastElement) {
+      bExtraPending = true;
+      bExtraIsDash = !lastElementIsDash;
+    }
+#endif
+    squeezeWasActive = false;
+  }
+
+  // Завершение текущей точки или тире.
+  if (elementActive && (now - elementStartedAt) >= elementDurationMs) {
+    elementActive = false;
+    cwkeydown = false;
+    lastElementEnd = now;
+    haveElementEnd = true;
+    cwkeyreleasetimer = now;
+    vfosetup();
+    cwsemitonegen();
+  }
+
+  // Если сейчас межэлементная пауза завершилась, выбираем следующий элемент.
+  if (!elementActive) {
+    const bool dotRequested = dotStable || dotMemory;
+    const bool dashRequested = dashStable || dashMemory;
+    const bool interElementReady =
+      !haveElementEnd || ((now - lastElementEnd) >= dotDurationMs);
+
+    if (interElementReady) {
+      bool sendElement = false;
+      bool nextIsDash = false;
+
+      // Специальный завершающий элемент Iambic B имеет приоритет.
+      if (bExtraPending) {
+        nextIsDash = bExtraIsDash;
+        bExtraPending = false;
+        sendElement = true;
+      }
+      else if (dotRequested && dashRequested) {
+        // При двух активных запросах чередуем элементы.
+        // Если это первая посылка после простоя, начинаем с точки.
+        nextIsDash = haveLastElement ? !lastElementIsDash : false;
+        sendElement = true;
+      }
+      else if (dotRequested) {
+        nextIsDash = false;
+        sendElement = true;
+      }
+      else if (dashRequested) {
+        nextIsDash = true;
+        sendElement = true;
+      }
+
+      if (sendElement) {
+        if (nextIsDash) dashMemory = false;
+        else dotMemory = false;
+
+        elementIsDash = nextIsDash;
+        elementDurationMs = nextIsDash ? (dotDurationMs * 3UL) : dotDurationMs;
+        elementStartedAt = now;
+        elementActive = true;
+
+        lastElementIsDash = nextIsDash;
+        haveLastElement = true;
+
+        if (!cwtxen) {
+          cwtxen = true;
+          state = true;
+        }
+
+        cwkeydown = true;
+        vfosetup();
+        cwsemitonegen();
+      }
+    }
+
+    // Завершаем CW-сеанс только когда нет активных и запомненных элементов.
+    // Q7 остаётся включённым между посылками и в течение cwdelay.
+    const bool pendingElement =
+      dotStable || dashStable || dotMemory || dashMemory || bExtraPending;
+
+    if (!elementActive && !pendingElement && cwtxen &&
+        ((now - cwkeyreleasetimer) >= (general_setting.cwdelay * 10UL))) {
+      cwtxen = false;
+      state = false;
+      haveLastElement = false;
+      haveElementEnd = false;
+      squeezeWasActive = false;
+      vfosetup();
+      cwsemitonegen();
+    }
   }
 }
-
 void pttsensor() {
   if (!cwtxen) {              // Если не на передаче в CW
     if (!digitalRead (pttpin)) {      // Если PTT на земле, то:
