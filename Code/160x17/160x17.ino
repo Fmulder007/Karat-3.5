@@ -53,9 +53,6 @@
 #define rxenpin 8 // ATU-100 en out pin.
 #define tonefreq 500 // Частота тонального сигнала для настройки TX.
 #define pttdelay 50 //Задержка выключения PTT.
-#ifndef CW_PADDLE_SPEED_WPM
-#define CW_PADDLE_SPEED_WPM 20    // Скорость Paddle, слов в минуту
-#endif
 #ifndef CW_PADDLE_DEBOUNCE_MS
 #define CW_PADDLE_DEBOUNCE_MS 5   // Фильтрация дребезга контактов Paddle
 #endif
@@ -110,7 +107,7 @@ struct general_set {
   bool PowerDoubler = 1; // ВКЛ-ВЫКЛ удвоителя питания.
   int32_t if_shift = 0; // Значение If-Shift.
   bool ALC_RX = 0; // ВКЛ-ВЫКЛ АРУ Приемника.
-  bool ATT_RX = 0; // ВКЛ-ВЫКЛ АТТ Приемника.
+  uint8_t cwWPM = 20; // Скорость Paddle, слов в минуту
 } general_setting;
 
 
@@ -501,7 +498,7 @@ void pushknob () {  // Обработка нажатия на кноб
       else {
         menu ++; //Переходим на меню дальше
         if (menu == 7) menu = 0; //Если меню 7 выйти на главный экран
-        if (menu > 29 && menu < 100) menu = 20; //Если меню > 29 но < 100 перейти на меню 20
+        if (menu > 30 && menu < 100) menu = 20; //Если меню > 29 но < 100 перейти на меню 20
         if (menu > 112) menu = 100; //Если меню больше 112 перейти на меню 100
       }
       if (!general_setting.number_of_bands && (menu == 1 || menu == 100)) menu++; // Если каналы не настроены, то нет меню 1 и 100
@@ -513,8 +510,8 @@ void pushknob () {  // Обработка нажатия на кноб
           case 20:
           case 21:
           case 22:
-          case 28:
-          case 29: menu = 23;
+          case 29:
+          case 30: menu = 23;
             break;
         }
       }
@@ -620,11 +617,6 @@ void readencoder() { // работа с енкодером
           bpfset();
           break;
 
-        case 7: //Переключение ATT
-          general_setting.ATT_RX = !general_setting.ATT_RX;
-          bpfset();
-          break;
-
         case 20: //Настройка min_freq
           adjustValue(band_setting.min_freq, inc, dec,
                       (uint32_t)min_hardware_freq,
@@ -665,11 +657,15 @@ void readencoder() { // работа с енкодером
           adjustValue(general_setting.cwtone, inc, dec, (uint8_t)10, (uint8_t)255);
           break;
 
-        case 28: // Настройка делителя импульсов энкодера
+        case 28: // Скорость Paddle, WPM
+          adjustValue(general_setting.cwWPM, inc, dec, (uint8_t)5, (uint8_t)40);
+          break;
+
+        case 29: // Настройка делителя импульсов энкодера
           adjustValue(general_setting.mem_enc_div, inc, dec, (uint8_t)1, (uint8_t)255);
           break;
 
-        case 29: // Инверсия энкодера.
+        case 30: // Инверсия энкодера.
           if (general_setting.reverse_encoder) {
             general_setting.reverse_encoder = false;
           }
@@ -1034,19 +1030,6 @@ void mainscreen() { //Процедура рисования главного э�
       display.println(F(" АРУ ПРМ"));
       break;
 
-    case 7: // ATT_RX
-      if (general_setting.ATT_RX) {
-        display.println(F("On"));
-      }
-      else
-      {
-        display.println(F("Off"));
-      }
-      display.setScale(1);
-      display.print(menu);
-      display.println(F(" ATT-RX On/Off"));
-      break;
-
     //-----------------------------USER MENU Display-------------------------//
     case 20: //Настройка min_freq
       display.println(band_setting.min_freq * 100);
@@ -1116,14 +1099,21 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Тон ТЛГ Гц"));
       break;
 
-    case 28: // Делитель импульсов энкодера.
+    case 28: // Скорость Paddle.
+      display.println(general_setting.cwWPM);
+      display.setScale(1);
+      display.print(menu);
+      display.print(F(" Скорость Paddle WPM"));
+      break;
+
+    case 29: // Делитель импульсов энкодера.
       display.println(general_setting.mem_enc_div);
       display.setScale(1);
       display.print(menu);
       display.print(F(" !Делитель энкодера!"));
       break;
 
-    case 29: // Инверсия энкодера.
+    case 30: // Инверсия энкодера.
       if (general_setting.reverse_encoder) {
         display.println(F("Да"));
       }
@@ -1813,7 +1803,7 @@ void cw() { // Единая процедура всех режимов CW
   const uint32_t now = millis();
   // Во время активного элемента Paddle откладываем периодическое обновление дисплея.
   if (cwkeydown) previousdsp = now;
-  const uint32_t dotDurationMs = 1200UL / CW_PADDLE_SPEED_WPM;
+  const uint32_t dotDurationMs = 1200UL / general_setting.cwWPM;
 
   static bool paddleInitialized = false;
   static bool dotStable = false;
