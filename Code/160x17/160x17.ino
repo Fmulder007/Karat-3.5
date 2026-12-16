@@ -1866,13 +1866,13 @@ void cw() { // Единая процедура всех режимов CW
   }
 
   // Оба рычага отпущены после squeeze.
-  // Iambic B добавляет один элемент, противоположный последнему переданному.
-  // Iambic A просто завершает текущий элемент.
+  // В режиме B добавляем противоположный элемент только при отпускании
+  // во время текущей точки или тире. В межэлементной паузе не добавляем.
   if (squeezeWasActive && !dotStable && !dashStable) {
     dotMemory = false;
     dashMemory = false;
 #if CW_IAMBIC_MODE == 1
-    if (haveLastElement) {
+    if (elementActive && haveLastElement) {
       bExtraPending = true;
       bExtraIsDash = !lastElementIsDash;
     }
