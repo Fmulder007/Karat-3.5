@@ -53,9 +53,6 @@
 #define rxenpin 8 // ATU-100 en out pin.
 #define tonefreq 500 // Частота тонального сигнала для настройки TX.
 #define pttdelay 50 //Задержка выключения PTT.
-#ifndef CW_IAMBIC_MODE
-#define CW_IAMBIC_MODE 1          // 0 = Iambic A, 1 = Iambic B
-#endif
 #ifndef CW_PADDLE_SPEED_WPM
 #define CW_PADDLE_SPEED_WPM 20    // Скорость Paddle, слов в минуту
 #endif
@@ -162,6 +159,7 @@ bool actfmenuf = false;
 //bool HiBand = false;
 
 // CW flags
+uint8_t cwIambicMode = 1; // 0 = Iambic A, 1 = Iambic B; runtime setting for future menu control.
 bool cwtxen = false;
 bool cwkeydown = false;
 bool cwsemitoneen = false;
@@ -1876,20 +1874,20 @@ void cw() { // Единая процедура всех режимов CW
   if (squeezeWasActive && !dotStable && !dashStable) {
     dotMemory = false;
     dashMemory = false;
-#if CW_IAMBIC_MODE == 1
-    const uint32_t squeezeReleaseAt =
-      ((int32_t)(dotReleaseAt - dashReleaseAt) > 0)
-        ? dotReleaseAt
-        : dashReleaseAt;
-    const int32_t releaseFromElementStart =
-      (int32_t)(squeezeReleaseAt - elementStartedAt);
+    if (cwIambicMode == 1) {
+      const uint32_t squeezeReleaseAt =
+        ((int32_t)(dotReleaseAt - dashReleaseAt) > 0)
+          ? dotReleaseAt
+          : dashReleaseAt;
+      const int32_t releaseFromElementStart =
+        (int32_t)(squeezeReleaseAt - elementStartedAt);
 
-    if (haveLastElement && releaseFromElementStart >= 0 &&
-        (uint32_t)releaseFromElementStart < elementDurationMs) {
-      bExtraPending = true;
-      bExtraIsDash = !lastElementIsDash;
+      if (haveLastElement && releaseFromElementStart >= 0 &&
+          (uint32_t)releaseFromElementStart < elementDurationMs) {
+        bExtraPending = true;
+        bExtraIsDash = !lastElementIsDash;
+      }
     }
-#endif
     squeezeWasActive = false;
   }
 
