@@ -1340,13 +1340,19 @@ void vfosetup() {
   uint32_t f0 = band_setting.vfo_freq + general_setting.bfo_freq + lo_freq;
   uint32_t f1 = lo_freq;
 
-  if (cwtxen && cwkeydown) { // CW keyDOWN
-    if (band_setting.mode) {
+  //if (cwtxen && cwkeydown) { // CW keyDOWN
+  if (cwtxen) { // Если на передаче в CW
+  if (cwkeydown){ // И если ключ нажат
+    if (band_setting.mode) { // То выдать несущую со сдвигом на величину тона CW
       f1 -= general_setting.cwtone * 10UL; // USB
     }
     else {
       f1 += general_setting.cwtone * 10UL; // LSB
     }
+  }
+  else { // Если ключ не нажат, то несущую погасить
+	  f1=0;
+  }
   }
   else if (!cwtxen && !txen) { // RX
     f0 += general_setting.if_shift;
@@ -1849,7 +1855,8 @@ void bpfset() {
   bitSet(byteToSend, bpf_set); // Установка нужного бита управления ДПФ
   if (txen && general_setting.PowerDoubler && !toneen) bitSet(byteToSend, 5); //Установка разрешения работы удвоителя
   if (general_setting.ALC_RX)bitSet(byteToSend, 6); //Установка разрешения работы АРУ
-  if (cwkeydown) bitSet(byteToSend, 7); // Включение CW-инжектора BFO
+  //if (cwkeydown) bitSet(byteToSend, 7); // Включение CW-инжектора BFO
+  if (cwtxen) bitSet(byteToSend, 7); // Включение CW-инжектора BFO
   digitalWrite(latchPin, LOW);
   shiftOut(dataPin, clockPin, MSBFIRST, byteToSend);
   digitalWrite(latchPin, HIGH);
