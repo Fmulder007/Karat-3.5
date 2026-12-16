@@ -501,11 +501,11 @@ void pushknob () {  // Обработка нажатия на кноб
       else {
         menu ++; //Переходим на меню дальше
         if (menu == 7) menu = 0; //Если меню 7 выйти на главный экран
-        if (menu > 28 && menu < 100) menu = 20; //Если меню > 30 но < 100 перейти на меню 20
+        if (menu > 29 && menu < 100) menu = 20; //Если меню > 29 но < 100 перейти на меню 20
         if (menu > 112) menu = 100; //Если меню больше 112 перейти на меню 100
       }
       if (!general_setting.number_of_bands && (menu == 1 || menu == 100)) menu++; // Если каналы не настроены, то нет меню 1 и 100
-      if (general_setting.cmode && general_setting.number_of_bands) {                             //Если в канальном режиме, то пропускать меню 2,3,20,21,22,28,29
+      if (general_setting.cmode && general_setting.number_of_bands) { // В канальном режиме пропускаем диапазонные и энкодерные настройки.
         switch (menu) {
           case 2:
           case 3: menu = 0;
@@ -513,8 +513,8 @@ void pushknob () {  // Обработка нажатия на кноб
           case 20:
           case 21:
           case 22:
-          case 27:
-          case 28: menu = 23;
+          case 28:
+          case 29: menu = 23;
             break;
         }
       }
@@ -653,20 +653,23 @@ void readencoder() { // работа с енкодером
           timesetup = true;
           break;
 
-        case 25: // Настройка CW-Delay
+        case 25: // Выбор типа CW-ключа: BUG или Paddle.
+          adjustValue(general_setting.cwtype, inc, dec, (uint8_t)0, (uint8_t)1);
+          break;
+
+        case 26: // Настройка CW-Delay
           adjustValue(general_setting.cwdelay, inc, dec, (uint8_t)10, (uint8_t)255);
           break;
 
-        case 26: // Настройка CW-Tone
+        case 27: // Настройка CW-Tone
           adjustValue(general_setting.cwtone, inc, dec, (uint8_t)10, (uint8_t)255);
           break;
 
-
-        case 27: // Настройка делителя импульсов энкодера
+        case 28: // Настройка делителя импульсов энкодера
           adjustValue(general_setting.mem_enc_div, inc, dec, (uint8_t)1, (uint8_t)255);
           break;
 
-        case 28: //Инверсия энкодера.
+        case 29: // Инверсия энкодера.
           if (general_setting.reverse_encoder) {
             general_setting.reverse_encoder = false;
           }
@@ -1087,29 +1090,40 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Уст. Минут"));
       break;
 
-    case 25: //Меню 17 - CW-Delay
+    case 25: // Выбор типа CW-ключа.
+      if (general_setting.cwtype == 0) {
+        display.println(F("BUG"));
+      }
+      else {
+        display.println(F("Paddle"));
+      }
+      display.setScale(1);
+      display.print(menu);
+      display.print(F(" Тип CW-ключа"));
+      break;
+
+    case 26: // Настройка CW-Delay.
       display.println(general_setting.cwdelay * 10);
       display.setScale(1);
       display.print(menu);
       display.print(F(" Задержка ТЛГ"));
       break;
 
-    case 26: //Меню 18 - CW-Tone
+    case 27: // Настройка CW-Tone.
       display.println(general_setting.cwtone * 10);
       display.setScale(1);
       display.print(menu);
       display.print(F(" Тон ТЛГ Гц"));
       break;
 
-
-    case 27: //Меню 15 - Encoder Divider
+    case 28: // Делитель импульсов энкодера.
       display.println(general_setting.mem_enc_div);
       display.setScale(1);
       display.print(menu);
       display.print(F(" !Делитель энкодера!"));
       break;
 
-    case 28: //Меню 14 - Reverse Encoder
+    case 29: // Инверсия энкодера.
       if (general_setting.reverse_encoder) {
         display.println(F("Да"));
       }
