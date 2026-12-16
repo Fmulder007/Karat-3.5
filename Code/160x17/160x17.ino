@@ -1796,7 +1796,6 @@ void cw() { // Единая процедура всех режимов CW
 
       if (!cwkeydown) {
         cwkeydown = true;
-        previousdsp = millis();
         if (cwtxen) vfosetup();
         cwsemitonegen();
       }
