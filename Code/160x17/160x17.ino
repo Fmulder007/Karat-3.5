@@ -1815,7 +1815,6 @@ void cw() { // Единая процедура всех режимов CW
   static bool bExtraIsDash = false;
 
   static bool elementActive = false;
-  static bool elementIsDash = false;
   static uint32_t elementStartedAt = 0;
   static uint32_t elementDurationMs = 0;
   static uint32_t lastElementEnd = 0;
@@ -1928,7 +1927,6 @@ void cw() { // Единая процедура всех режимов CW
         if (nextIsDash) dashMemory = false;
         else dotMemory = false;
 
-        elementIsDash = nextIsDash;
         elementDurationMs = nextIsDash ? (dotDurationMs * 3UL) : dotDurationMs;
         elementStartedAt = now;
         elementActive = true;
