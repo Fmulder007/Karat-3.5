@@ -1763,9 +1763,6 @@ void cwsemitonegen() {
 void cw() { // Единая процедура всех режимов CW
   if (ptten) return;
 
-  // Во время активного элемента откладываем периодическое обновление дисплея.
-  if (cwkeydown) previousdsp = millis();
-
   // Режим 0: прежний BUG/обычный вертикальный ключ.
   // Сохранена исходная логика фильтрации и управления передачей.
   if (general_setting.cwtype == 0) {
@@ -1814,6 +1811,8 @@ void cw() { // Единая процедура всех режимов CW
   // Вся память элементов и последовательность посылок находятся здесь,
   // в той же cw(), что и обработка обычного ключа.
   const uint32_t now = millis();
+  // Во время активного элемента Paddle откладываем периодическое обновление дисплея.
+  if (cwkeydown) previousdsp = now;
   const uint32_t dotDurationMs = 1200UL / CW_PADDLE_SPEED_WPM;
 
   static bool paddleInitialized = false;
