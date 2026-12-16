@@ -612,7 +612,7 @@ void readencoder() { // работа с енкодером
           bpfset();
           break;
 
-        case 6: //Переключение PowerDoubler.
+        case 6: //Переключение АРУ.
           general_setting.ALC_RX = !general_setting.ALC_RX;
           bpfset();
           break;
