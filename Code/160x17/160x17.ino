@@ -341,7 +341,7 @@ void loop() { // Главный цикл
   if (!menu) {
     if (txen) screenstep = 100;
     else screenstep = 1000;
-    if (millis() - previousdsp > screenstep) {
+    if (millis() - previousdsp >= screenstep) {
       storetomem();
       //battmeter();
       powermeter();
@@ -1763,6 +1763,9 @@ void cwsemitonegen() {
 void cw() { // Единая процедура всех режимов CW
   if (ptten) return;
 
+  // Пока длится CW-сеанс, не даём периодическому обновлению сработать самостоятельно.
+  if (cwtxen) previousdsp = millis();
+
   // Режим 0: прежний BUG/обычный вертикальный ключ.
   // Сохранена исходная логика фильтрации и управления передачей.
   if (general_setting.cwtype == 0) {
@@ -1777,6 +1780,7 @@ void cw() { // Единая процедура всех режимов CW
           cwkeydown = false;
           vfosetup();
           cwsemitonegen();
+          previousdsp = millis() - screenstep;
         }
         if (!cwkeydown && ((millis() - cwkeyreleasetimer) >= (general_setting.cwdelay * 10UL))) {
           cwtxen = false;
@@ -1799,6 +1803,7 @@ void cw() { // Единая процедура всех режимов CW
       if (!cwtxen && cwkeydown) {
         cwtxen = true;
         state = true;
+        previousdsp = millis();
         vfosetup();
         cwsemitonegen();
       }
@@ -1914,6 +1919,7 @@ void cw() { // Единая процедура всех режимов CW
     cwkeyreleasetimer = now;
     vfosetup();
     cwsemitonegen();
+    previousdsp = millis() - screenstep;
   }
 
   // Если сейчас межэлементная пауза завершилась, выбираем следующий элемент.
@@ -1962,6 +1968,7 @@ void cw() { // Единая процедура всех режимов CW
         if (!cwtxen) {
           cwtxen = true;
           state = true;
+          previousdsp = now;
         }
 
         cwkeydown = true;
