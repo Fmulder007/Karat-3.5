@@ -1801,6 +1801,12 @@ void cw() { // Единая процедура всех режимов CW
   // Вся память элементов и последовательность посылок находятся здесь,
   // в той же cw(), что и обработка обычного ключа.
   const uint32_t now = millis();
+  if (general_setting.cwWPM < 5) {
+    general_setting.cwWPM = 5;
+    actenc = now;
+    actencf = true;
+  }
+
   // Во время активного элемента Paddle откладываем периодическое обновление дисплея.
   if (cwkeydown) previousdsp = now;
   const uint32_t dotDurationMs = 1200UL / general_setting.cwWPM;
