@@ -460,14 +460,14 @@ void txsensor () {
     txen = true;
     bpfset();
     vfosetup();
-    if (!cwtxen) mainscreen();
+    mainscreen();
   }
   //Если радио на передаче и отпустили ТХ то txen = false
   if (!txsens && txen) {
     txen = false;
     bpfset();
     vfosetup();
-    if (!cwtxen) mainscreen();
+    mainscreen();
   }
 }
 
@@ -521,7 +521,7 @@ void pushknob () {  // Обработка нажатия на кноб
       //if (menu == 104) band_setting.mode = false;
       //if (menu == 105) band_setting.mode = true;
     }
-    if (!cwtxen) mainscreen();
+    mainscreen();
   }
 }
 
@@ -771,7 +771,7 @@ void readencoder() { // работа с енкодером
       }
       if (!general_setting.cmode)actencf = true;
       if (menu && general_setting.cmode)actencf = true;
-      if (!cwtxen) mainscreen();
+      mainscreen();
     }
     actenc = millis();
     oldPosition = newPosition;
@@ -1914,7 +1914,6 @@ void cw() { // Единая процедура всех режимов CW
     cwkeyreleasetimer = now;
     vfosetup();
     cwsemitonegen();
-    mainscreen();
   }
 
   // Если сейчас межэлементная пауза завершилась, выбираем следующий элемент.
