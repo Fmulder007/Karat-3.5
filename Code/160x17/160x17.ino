@@ -1763,8 +1763,8 @@ void cwsemitonegen() {
 void cw() { // Единая процедура всех режимов CW
   if (ptten) return;
 
-  // Пока длится CW-сеанс, не даём периодическому обновлению сработать самостоятельно.
-  if (cwtxen) previousdsp = millis();
+  // Во время активного элемента откладываем периодическое обновление дисплея.
+  if (cwkeydown) previousdsp = millis();
 
   // Режим 0: прежний BUG/обычный вертикальный ключ.
   // Сохранена исходная логика фильтрации и управления передачей.
@@ -1796,6 +1796,7 @@ void cw() { // Единая процедура всех режимов CW
 
       if (!cwkeydown) {
         cwkeydown = true;
+        previousdsp = millis();
         if (cwtxen) vfosetup();
         cwsemitonegen();
       }
@@ -1803,7 +1804,6 @@ void cw() { // Единая процедура всех режимов CW
       if (!cwtxen && cwkeydown) {
         cwtxen = true;
         state = true;
-        previousdsp = millis();
         vfosetup();
         cwsemitonegen();
       }
@@ -1968,10 +1968,10 @@ void cw() { // Единая процедура всех режимов CW
         if (!cwtxen) {
           cwtxen = true;
           state = true;
-          previousdsp = now;
         }
 
         cwkeydown = true;
+        previousdsp = now;
         vfosetup();
         cwsemitonegen();
       }
