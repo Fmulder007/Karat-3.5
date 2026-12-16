@@ -1807,6 +1807,8 @@ void cw() { // Единая процедура всех режимов CW
   static bool dashCandidate = false;
   static uint32_t dotCandidateSince = 0;
   static uint32_t dashCandidateSince = 0;
+  static uint32_t dotReleaseAt = 0;
+  static uint32_t dashReleaseAt = 0;
 
   static bool dotMemory = false;
   static bool dashMemory = false;
@@ -1846,6 +1848,7 @@ void cw() { // Единая процедура всех режимов CW
            (now - dotCandidateSince) >= CW_PADDLE_DEBOUNCE_MS) {
     dotStable = dotCandidate;
     if (dotStable) dotMemory = true;
+    else dotReleaseAt = dotCandidateSince;
   }
 
   // Неблокирующая фильтрация дребезга DASH.
@@ -1858,6 +1861,7 @@ void cw() { // Единая процедура всех режимов CW
            (now - dashCandidateSince) >= CW_PADDLE_DEBOUNCE_MS) {
     dashStable = dashCandidate;
     if (dashStable) dashMemory = true;
+    else dashReleaseAt = dashCandidateSince;
   }
 
   // Фиксируем факт одновременного нажатия обоих рычагов.
@@ -1866,13 +1870,22 @@ void cw() { // Единая процедура всех режимов CW
   }
 
   // Оба рычага отпущены после squeeze.
-  // В режиме B добавляем противоположный элемент только при отпускании
-  // во время текущей точки или тире. В межэлементной паузе не добавляем.
+  // Конец squeeze — более позднее из двух подтверждённых отпусканий.
+  // Для проверки используем время начала отпускания, а не момент завершения
+  // debounce: фильтр не должен переносить событие в следующий интервал.
   if (squeezeWasActive && !dotStable && !dashStable) {
     dotMemory = false;
     dashMemory = false;
 #if CW_IAMBIC_MODE == 1
-    if (elementActive && haveLastElement) {
+    const uint32_t squeezeReleaseAt =
+      ((int32_t)(dotReleaseAt - dashReleaseAt) > 0)
+        ? dotReleaseAt
+        : dashReleaseAt;
+    const int32_t releaseFromElementStart =
+      (int32_t)(squeezeReleaseAt - elementStartedAt);
+
+    if (haveLastElement && releaseFromElementStart >= 0 &&
+        (uint32_t)releaseFromElementStart < elementDurationMs) {
       bExtraPending = true;
       bExtraIsDash = !lastElementIsDash;
     }
