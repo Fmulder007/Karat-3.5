@@ -347,7 +347,7 @@ void loop() { // Главный цикл
       powermeter();
       tempsensor();
       timenow();
-      mainscreen();
+      if (!cwtxen) mainscreen();
       previousdsp = millis();
     }
   }
