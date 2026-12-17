@@ -15,10 +15,11 @@
    Тональник на D10
    Реализовано кольцевое хранение настроек в памяти, для уменьшения износа ячеек EEPROM
    Бекап и восстановление полностью копирует и восстанавливает все настройки всех каналов.
-   Реализован одно-двурычажный манипулятор с настройкой 5-40WPM
+   Реализован прямой ключ и Ямбик манипулятор с настройкой 5-40WPM
    Телеграф выдаёт "1" на Q8 дешифратора 74HC595 в течении CW передачи. 
    CW передача работает в режиме SSB.
    CW посылки формируются на CLK1 выходе 5351 передачей Lo со сдвигом на величину тона CW.
+   Так же реализованы режимы Ямбик A/B, реверс Dot/Dash и есть режим обучения, когда трансивер не переходит на CW передачу.
 
 */
 #define SAVE_DELAY 5000UL
@@ -1102,73 +1103,73 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Уст. Минут"));
       break;
 
-    case 25: // BUG / Paddle.
+    case 25: // Тип CW-ключа Прямой / Ямбик.
       if (general_setting.cwtype & CWT_PADDLE) {
-        display.println(F("Paddle"));
+        display.println(F("Ямбик"));
       }
       else {
-        display.println(F("BUG"));
+        display.println(F("Прямой"));
       }
       display.setScale(1);
       display.print(menu);
       display.print(F(" Тип CW-ключа"));
       break;
 
-    case 26: // Алгоритм Iambic A / B.
+    case 26: // Режим Ямбик A / B.
       if (general_setting.cwtype & CWT_IAMBIC_B) {
-        display.println(F("Iambic B"));
+        display.println(F("В"));
       }
       else {
-        display.println(F("Iambic A"));
+        display.println(F("А"));
       }
       display.setScale(1);
       display.print(menu);
-      display.print(F(" Алгоритм Paddle"));
+      display.print(F(" Режим Ямбик"));
       break;
 
-    case 27: // Раскладка Normal / REV.
+    case 27: // Раскладка Ямбик Normal / REV.
       if (general_setting.cwtype & CWT_REVERSE) {
-        display.println(F("REV"));
+        display.println(F("Да"));
       }
       else {
-        display.println(F("Normal"));
+        display.println(F("Нет"));
       }
       display.setScale(1);
       display.print(menu);
-      display.print(F(" Раскладка Paddle"));
+      display.print(F(" Реверс Ямбик"));
       break;
 
     case 28: // Обучение / разрешение TX.
       if (general_setting.cwtype & CWT_TX_ENABLE) {
-        display.println(F("TX разрешён"));
+        display.println(F("Нет"));
       }
       else {
-        display.println(F("Обучение"));
+        display.println(F("Да"));
       }
       display.setScale(1);
       display.print(menu);
-      display.print(F(" Режим выхода CW"));
+      display.print(F(" Обучение CW"));
       break;
 
     case 29: // Настройка CW-Delay.
       display.println(general_setting.cwdelay * 10);
       display.setScale(1);
       display.print(menu);
-      display.print(F(" Задержка ТЛГ"));
+      display.print(F(" Задержка CW"));
       break;
 
     case 30: // Настройка CW-Tone.
       display.println(general_setting.cwtone * 10);
       display.setScale(1);
       display.print(menu);
-      display.print(F(" Тон ТЛГ Гц"));
+      display.print(F(" Тон CW Гц"));
       break;
 
-    case 31: // Скорость Paddle.
+    case 31: // Скорость Ямбик.
       display.println(general_setting.cwWPM);
       display.setScale(1);
       display.print(menu);
-      display.print(F(" Paddle WPM"));
+      display.print(F(" Ямбик WPM"));
       break;
 
     case 32: // Делитель импульсов энкодера.
