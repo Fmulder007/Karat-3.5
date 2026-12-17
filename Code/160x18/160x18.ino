@@ -424,6 +424,7 @@ void catFrequencyToBcd(uint32_t frequency, uint8_t *data) {
 }
 
 bool catBcdToFrequency(const uint8_t *data, uint32_t &frequency) {
+  if (data[4]) return false;
   uint32_t factor = 1;
   frequency = 0;
   for (uint8_t i = 0; i < 5; i++) {
