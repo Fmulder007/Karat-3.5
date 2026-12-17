@@ -63,6 +63,13 @@
 #ifndef CW_PADDLE_DEBOUNCE_MS
 #define CW_PADDLE_DEBOUNCE_MS 5   // Фильтрация дребезга контактов Paddle
 #endif
+
+// Битовые настройки CW в general_setting.cwtype.
+#define CWT_PADDLE       0x01  // 0: BUG, 1: Paddle
+#define CWT_IAMBIC_B     0x02  // 0: Iambic A, 1: Iambic B
+#define CWT_REVERSE      0x04  // 0: Normal, 1: REV
+#define CWT_TX_ENABLE    0x08  // 0: Обучение, 1: TX разрешён
+
 #define minEncSpeed 1000 // Минимальная скорость вращения энкодера.
 
 // Пины управления ФНЧ передатчика
@@ -110,7 +117,7 @@ struct general_set {
   //CW Section
   uint8_t cwdelay = 50; // Задержка переключения на прием после CW передачи * 10мсек
   uint8_t cwtone = 70; // Сдвиг частоты CW *10 Гц
-  uint8_t cwtype = 0; // 0: BUG Keyer, 1:Paddle Keyer
+  uint8_t cwtype = 0; // Битовые настройки CW: BUG, A/B, REV, обучение/TX
   bool PowerDoubler = 1; // ВКЛ-ВЫКЛ удвоителя питания.
   int32_t if_shift = 0; // Значение If-Shift.
   bool ALC_RX = 0; // ВКЛ-ВЫКЛ АРУ Приемника.
@@ -163,7 +170,6 @@ bool actfmenuf = false;
 //bool HiBand = false;
 
 // CW flags
-uint8_t cwIambicMode = 1; // 0 = Iambic A, 1 = Iambic B; runtime setting for future menu control.
 bool cwtxen = false;
 bool cwkeydown = false;
 bool cwsemitoneen = false;
@@ -505,7 +511,7 @@ void pushknob () {  // Обработка нажатия на кноб
       else {
         menu ++; //Переходим на меню дальше
         if (menu == 7) menu = 0; //Если меню 7 выйти на главный экран
-        if (menu > 30 && menu < 100) menu = 20; //Если меню > 30 но < 100 перейти на меню 20
+        if (menu > 33 && menu < 100) menu = 20; //Если меню > 33 но < 100 перейти на меню 20
         if (menu > 112) menu = 100; //Если меню больше 112 перейти на меню 100
       }
       if (!general_setting.number_of_bands && (menu == 1 || menu == 100)) menu++; // Если каналы не настроены, то нет меню 1 и 100
@@ -517,8 +523,8 @@ void pushknob () {  // Обработка нажатия на кноб
           case 20:
           case 21:
           case 22:
-          case 29:
-          case 30: menu = 23;
+          case 32:
+          case 33: menu = 23;
             break;
         }
       }
@@ -652,27 +658,43 @@ void readencoder() { // работа с енкодером
           timesetup = true;
           break;
 
-        case 25: // Выбор типа CW-ключа: BUG или Paddle.
-          adjustValue(general_setting.cwtype, inc, dec, (uint8_t)0, (uint8_t)1);
+        case 25: // Тип CW-ключа: BUG / Paddle (бит 0).
+          if (inc) general_setting.cwtype |= CWT_PADDLE;
+          if (dec) general_setting.cwtype &= (uint8_t)~CWT_PADDLE;
           break;
 
-        case 26: // Настройка CW-Delay
+        case 26: // Алгоритм Paddle: Iambic A / B (бит 1).
+          if (inc) general_setting.cwtype |= CWT_IAMBIC_B;
+          if (dec) general_setting.cwtype &= (uint8_t)~CWT_IAMBIC_B;
+          break;
+
+        case 27: // Раскладка Paddle: Normal / REV (бит 2).
+          if (inc) general_setting.cwtype |= CWT_REVERSE;
+          if (dec) general_setting.cwtype &= (uint8_t)~CWT_REVERSE;
+          break;
+
+        case 28: // Выход CW: обучение / TX разрешён (бит 3).
+          if (inc) general_setting.cwtype |= CWT_TX_ENABLE;
+          if (dec) general_setting.cwtype &= (uint8_t)~CWT_TX_ENABLE;
+          break;
+
+        case 29: // Настройка CW-Delay.
           adjustValue(general_setting.cwdelay, inc, dec, (uint8_t)10, (uint8_t)255);
           break;
 
-        case 27: // Настройка CW-Tone
+        case 30: // Настройка CW-Tone.
           adjustValue(general_setting.cwtone, inc, dec, (uint8_t)10, (uint8_t)255);
           break;
 
-        case 28: // Скорость Paddle, WPM
+        case 31: // Скорость Paddle, WPM.
           adjustValue(general_setting.cwWPM, inc, dec, (uint8_t)5, (uint8_t)40);
           break;
 
-        case 29: // Настройка делителя импульсов энкодера
+        case 32: // Настройка делителя импульсов энкодера.
           adjustValue(general_setting.mem_enc_div, inc, dec, (uint8_t)1, (uint8_t)255);
           break;
 
-        case 30: // Инверсия энкодера.
+        case 33: // Инверсия энкодера.
           if (general_setting.reverse_encoder) {
             general_setting.reverse_encoder = false;
           }
@@ -1080,47 +1102,83 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Уст. Минут"));
       break;
 
-    case 25: // Выбор типа CW-ключа.
-      if (general_setting.cwtype == 0) {
-        display.println(F("BUG"));
+    case 25: // BUG / Paddle.
+      if (general_setting.cwtype & CWT_PADDLE) {
+        display.println(F("Paddle"));
       }
       else {
-        display.println(F("Paddle"));
+        display.println(F("BUG"));
       }
       display.setScale(1);
       display.print(menu);
       display.print(F(" Тип CW-ключа"));
       break;
 
-    case 26: // Настройка CW-Delay.
+    case 26: // Алгоритм Iambic A / B.
+      if (general_setting.cwtype & CWT_IAMBIC_B) {
+        display.println(F("Iambic B"));
+      }
+      else {
+        display.println(F("Iambic A"));
+      }
+      display.setScale(1);
+      display.print(menu);
+      display.print(F(" Алгоритм Paddle"));
+      break;
+
+    case 27: // Раскладка Normal / REV.
+      if (general_setting.cwtype & CWT_REVERSE) {
+        display.println(F("REV"));
+      }
+      else {
+        display.println(F("Normal"));
+      }
+      display.setScale(1);
+      display.print(menu);
+      display.print(F(" Раскладка Paddle"));
+      break;
+
+    case 28: // Обучение / разрешение TX.
+      if (general_setting.cwtype & CWT_TX_ENABLE) {
+        display.println(F("TX разрешён"));
+      }
+      else {
+        display.println(F("Обучение"));
+      }
+      display.setScale(1);
+      display.print(menu);
+      display.print(F(" Режим выхода CW"));
+      break;
+
+    case 29: // Настройка CW-Delay.
       display.println(general_setting.cwdelay * 10);
       display.setScale(1);
       display.print(menu);
       display.print(F(" Задержка ТЛГ"));
       break;
 
-    case 27: // Настройка CW-Tone.
+    case 30: // Настройка CW-Tone.
       display.println(general_setting.cwtone * 10);
       display.setScale(1);
       display.print(menu);
       display.print(F(" Тон ТЛГ Гц"));
       break;
 
-    case 28: // Скорость Paddle.
+    case 31: // Скорость Paddle.
       display.println(general_setting.cwWPM);
       display.setScale(1);
       display.print(menu);
       display.print(F(" Paddle WPM"));
       break;
 
-    case 29: // Делитель импульсов энкодера.
+    case 32: // Делитель импульсов энкодера.
       display.println(general_setting.mem_enc_div);
       display.setScale(1);
       display.print(menu);
       display.print(F(" !Делитель энкодера!"));
       break;
 
-    case 30: // Инверсия энкодера.
+    case 33: // Инверсия энкодера.
       if (general_setting.reverse_encoder) {
         display.println(F("Да"));
       }
@@ -1762,7 +1820,7 @@ void cw() { // Единая процедура всех режимов CW
 
   // Режим 0: прежний BUG/обычный вертикальный ключ.
   // Сохранена исходная логика фильтрации и управления передачей.
-  if (general_setting.cwtype == 0) {
+  if (!(general_setting.cwtype & CWT_PADDLE)) {
     if (!digitalRead (dotpin)) {     // Если DOTpin=0
       cwkeycount++;
     }
@@ -1808,6 +1866,7 @@ void cw() { // Единая процедура всех режимов CW
   // Вся память элементов и последовательность посылок находятся здесь,
   // в той же cw(), что и обработка обычного ключа.
   const uint32_t now = millis();
+  const bool paddleReverse = (general_setting.cwtype & CWT_REVERSE) != 0;
   if (general_setting.cwWPM < 5) {
     general_setting.cwWPM = 5;
     actenc = now;
@@ -1851,8 +1910,8 @@ void cw() { // Единая процедура всех режимов CW
     dashCandidate = dashStable;
     dotCandidateSince = now;
     dashCandidateSince = now;
-    dotMemory = dotStable;
-    dashMemory = dashStable;
+    dotMemory = paddleReverse ? dashStable : dotStable;
+    dashMemory = paddleReverse ? dotStable : dashStable;
     paddleInitialized = true;
   }
 
@@ -1865,7 +1924,10 @@ void cw() { // Единая процедура всех режимов CW
   else if (dotCandidate != dotStable &&
            (now - dotCandidateSince) >= CW_PADDLE_DEBOUNCE_MS) {
     dotStable = dotCandidate;
-    if (dotStable) dotMemory = true;
+    if (dotStable) {
+      if (paddleReverse) dashMemory = true;
+      else dotMemory = true;
+    }
     else dotReleaseAt = dotCandidateSince;
   }
 
@@ -1878,7 +1940,10 @@ void cw() { // Единая процедура всех режимов CW
   else if (dashCandidate != dashStable &&
            (now - dashCandidateSince) >= CW_PADDLE_DEBOUNCE_MS) {
     dashStable = dashCandidate;
-    if (dashStable) dashMemory = true;
+    if (dashStable) {
+      if (paddleReverse) dotMemory = true;
+      else dashMemory = true;
+    }
     else dashReleaseAt = dashCandidateSince;
   }
 
@@ -1894,7 +1959,7 @@ void cw() { // Единая процедура всех режимов CW
   if (squeezeWasActive && !dotStable && !dashStable) {
     dotMemory = false;
     dashMemory = false;
-    if (cwIambicMode == 1) {
+    if (general_setting.cwtype & CWT_IAMBIC_B) {
       const uint32_t squeezeReleaseAt =
         ((int32_t)(dotReleaseAt - dashReleaseAt) > 0)
           ? dotReleaseAt
@@ -1925,8 +1990,8 @@ void cw() { // Единая процедура всех режимов CW
 
   // Если сейчас межэлементная пауза завершилась, выбираем следующий элемент.
   if (!elementActive) {
-    const bool dotRequested = dotStable || dotMemory;
-    const bool dashRequested = dashStable || dashMemory;
+    const bool dotRequested = (paddleReverse ? dashStable : dotStable) || dotMemory;
+    const bool dashRequested = (paddleReverse ? dotStable : dashStable) || dashMemory;
     const bool interElementReady =
       !haveElementEnd || ((now - lastElementEnd) >= dotDurationMs);
 
