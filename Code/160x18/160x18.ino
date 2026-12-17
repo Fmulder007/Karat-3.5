@@ -407,10 +407,11 @@ void catQueueCode(uint8_t code) {
 }
 
 void catSendPending() {
-  if (catTxLength && Serial.availableForWrite() >= catTxLength) {
-    Serial.write(catTxBuffer, catTxLength);
-    catTxLength = 0;
+  if (!catTxLength) return;
+  for (uint8_t i = 0; i < catTxLength; i++) {
+    Serial.write(catTxBuffer[i]);
   }
+  catTxLength = 0;
 }
 
 void catFrequencyToBcd(uint32_t frequency, uint8_t *data) {
