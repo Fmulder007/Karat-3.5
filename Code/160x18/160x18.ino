@@ -1,4 +1,4 @@
-#define ver F("160x17")
+#define ver F("160x18")
 /*
    Для Карат-3,5
     "GyverOLED.h" и меню на русском языке
@@ -61,6 +61,14 @@
 #define rxenpin 8 // ATU-100 en out pin.
 #define tonefreq 500 // Частота тонального сигнала для настройки TX.
 #define pttdelay 50 //Задержка выключения PTT.
+
+#define CAT_BAUD 9600
+#define CAT_RADIO_ADDRESS 0x94
+#define CAT_PC_ADDRESS 0xE0
+#define CAT_RX_BUFFER_SIZE 12
+#define CAT_TX_BUFFER_SIZE 12
+#define CAT_CHANGE_FREQ 0x01
+#define CAT_CHANGE_MODE 0x02
 #ifndef CW_PADDLE_DEBOUNCE_MS
 #define CW_PADDLE_DEBOUNCE_MS 5   // Фильтрация дребезга контактов Paddle
 #endif
@@ -185,6 +193,14 @@ bool state = 0;
 uint8_t pttcount = 0;
 uint32_t pttreleasetimer = 0;
 
+// CI-V state
+bool catPttRequest = false;
+uint8_t catChangeFlags = 0;
+uint8_t catRxBuffer[CAT_RX_BUFFER_SIZE];
+uint8_t catRxLength = 0;
+uint8_t catTxBuffer[CAT_TX_BUFFER_SIZE];
+uint8_t catTxLength = 0;
+
 
 
 
@@ -288,6 +304,7 @@ tmElements_t tm;
 
 void setup() {
 
+  Serial.begin(CAT_BAUD);
   Wire.setClock(100000L);
 
   //PTT control setup
@@ -343,6 +360,7 @@ void setup() {
 
 void loop() { // Главный цикл
   pttsensor();
+  catservice();
   cw();
   rxtxcontrol();
   pushknob();
@@ -362,6 +380,203 @@ void loop() { // Главный цикл
       previousdsp = millis();
     }
   }
+}
+
+
+void catQueueReply(uint8_t command, const uint8_t *data, uint8_t length) {
+  if (catTxLength) return;
+  catTxBuffer[0] = 0xFE;
+  catTxBuffer[1] = 0xFE;
+  catTxBuffer[2] = CAT_PC_ADDRESS;
+  catTxBuffer[3] = CAT_RADIO_ADDRESS;
+  catTxBuffer[4] = command;
+  for (uint8_t i = 0; i < length; i++) catTxBuffer[5 + i] = data[i];
+  catTxBuffer[5 + length] = 0xFD;
+  catTxLength = length + 6;
+}
+
+void catQueueCode(uint8_t code) {
+  if (catTxLength) return;
+  catTxBuffer[0] = 0xFE;
+  catTxBuffer[1] = 0xFE;
+  catTxBuffer[2] = CAT_PC_ADDRESS;
+  catTxBuffer[3] = CAT_RADIO_ADDRESS;
+  catTxBuffer[4] = code;
+  catTxBuffer[5] = 0xFD;
+  catTxLength = 6;
+}
+
+void catSendPending() {
+  if (catTxLength && Serial.availableForWrite() >= catTxLength) {
+    Serial.write(catTxBuffer, catTxLength);
+    catTxLength = 0;
+  }
+}
+
+void catFrequencyToBcd(uint32_t frequency, uint8_t *data) {
+  for (uint8_t i = 0; i < 5; i++) {
+    uint8_t low = frequency % 10UL;
+    frequency /= 10UL;
+    uint8_t high = frequency % 10UL;
+    frequency /= 10UL;
+    data[i] = (high << 4) | low;
+  }
+}
+
+bool catBcdToFrequency(const uint8_t *data, uint32_t &frequency) {
+  uint32_t factor = 1;
+  frequency = 0;
+  for (uint8_t i = 0; i < 5; i++) {
+    uint8_t low = data[i] & 0x0F;
+    uint8_t high = data[i] >> 4;
+    if (low > 9 || high > 9) return false;
+    frequency += (uint32_t)low * factor;
+    frequency += (uint32_t)high * factor * 10UL;
+    factor *= 100UL;
+  }
+  return true;
+}
+
+void catHandleFrame() {
+  if (catRxLength < 6 ||
+      catRxBuffer[2] != CAT_RADIO_ADDRESS ||
+      catRxBuffer[3] != CAT_PC_ADDRESS) return;
+
+  uint8_t command = catRxBuffer[4];
+  uint8_t dataLength = catRxLength - 6;
+  const uint8_t *data = &catRxBuffer[5];
+  uint8_t replyData[5];
+  uint32_t frequency;
+
+  switch (command) {
+    case 0x03: // Read operating frequency.
+      if (dataLength) {
+        catQueueCode(0xFA);
+        break;
+      }
+      catFrequencyToBcd(band_setting.vfo_freq, replyData);
+      catQueueReply(0x03, replyData, 5);
+      break;
+
+    case 0x05: // Set operating frequency.
+      if (dataLength != 5 || !catBcdToFrequency(data, frequency) ||
+          frequency < (uint32_t)band_setting.min_freq * 100000UL ||
+          frequency > (uint32_t)band_setting.max_freq * 100000UL) {
+        catQueueCode(0xFA);
+        break;
+      }
+      if (frequency != band_setting.vfo_freq) {
+        band_setting.vfo_freq = frequency;
+        applyVfoChange(0);
+        mainscreen();
+      }
+      catQueueCode(0xFB);
+      break;
+
+    case 0x04: // Read operating mode; fixed filter 1.
+      if (dataLength) {
+        catQueueCode(0xFA);
+        break;
+      }
+      replyData[0] = band_setting.mode ? 0x01 : 0x00;
+      replyData[1] = 0x01;
+      catQueueReply(0x04, replyData, 2);
+      break;
+
+    case 0x06: // Set LSB/USB mode; filter 1 only.
+      if ((dataLength != 1 && dataLength != 2) ||
+          data[0] > 0x01 ||
+          (dataLength == 2 && data[1] != 0x01)) {
+        catQueueCode(0xFA);
+        break;
+      }
+      if ((bool)data[0] != band_setting.mode) {
+        band_setting.mode = data[0];
+        applyVfoChange(0);
+        mainscreen();
+      }
+      catQueueCode(0xFB);
+      break;
+
+    case 0x1C: // RX/TX status and CAT PTT.
+      if (dataLength == 1 && data[0] == 0x00) {
+        replyData[0] = 0x00;
+        replyData[1] = txen ? 0x01 : 0x00;
+        catQueueReply(0x1C, replyData, 2);
+      }
+      else if (dataLength == 2 && data[0] == 0x00 && data[1] <= 0x01) {
+        bool request = data[1] == 0x01;
+        if (request != catPttRequest) {
+          catPttRequest = request;
+          vfosetup();
+        }
+        catQueueCode(0xFB);
+      }
+      else {
+        catQueueCode(0xFA);
+      }
+      break;
+
+    default:
+      catQueueCode(0xFA);
+      break;
+  }
+}
+
+void catservice() {
+  catSendPending();
+  if (catTxLength) return;
+
+  while (Serial.available() && !catTxLength) {
+    uint8_t value = (uint8_t)Serial.read();
+
+    if (!catRxLength) {
+      if (value == 0xFE) catRxBuffer[catRxLength++] = value;
+      continue;
+    }
+
+    if (value == 0xFE) {
+      if (catRxLength == 1) catRxBuffer[catRxLength++] = value;
+      else {
+        catRxBuffer[0] = value;
+        catRxLength = 1;
+      }
+      continue;
+    }
+
+    if (catRxLength == 1) {
+      catRxLength = 0;
+      continue;
+    }
+
+    if (catRxLength < CAT_RX_BUFFER_SIZE) {
+      catRxBuffer[catRxLength++] = value;
+      if (value == 0xFD) {
+        catHandleFrame();
+        catRxLength = 0;
+      }
+    }
+    else {
+      catRxLength = 0;
+    }
+  }
+
+  // Transceive: send the latest state after a front-panel change.
+  if (!catTxLength && !catRxLength && catChangeFlags) {
+    if (catChangeFlags & CAT_CHANGE_FREQ) {
+      uint8_t frequencyData[5];
+      catFrequencyToBcd(band_setting.vfo_freq, frequencyData);
+      catQueueReply(0x00, frequencyData, 5);
+      catChangeFlags &= (uint8_t)~CAT_CHANGE_FREQ;
+    }
+    else if (catChangeFlags & CAT_CHANGE_MODE) {
+      uint8_t mode = band_setting.mode ? 0x01 : 0x00;
+      catQueueReply(0x01, &mode, 1);
+      catChangeFlags &= (uint8_t)~CAT_CHANGE_MODE;
+    }
+  }
+
+  catSendPending();
 }
 
 void timenow () {
@@ -563,6 +778,13 @@ inline void adjustValueBy(T &value, bool inc, bool dec, T minVal, T maxVal, T st
   value = (T)constrain(value, minVal, maxVal);
 }
 
+void applyVfoChange(uint8_t catNotify) {
+  vfosetup();
+  actencf = true;
+  actenc = millis();
+  catChangeFlags |= catNotify;
+}
+
 void readencoder() { // работа с енкодером
   long newPosition;
   newPosition = myEnc.read() / enc_div;
@@ -594,14 +816,14 @@ void readencoder() { // работа с енкодером
             }
             if (band_setting.vfo_freq < band_setting.min_freq * 100000UL) band_setting.vfo_freq = band_setting.min_freq * 100000UL;
             if (band_setting.vfo_freq > band_setting.max_freq * 100000UL) band_setting.vfo_freq = band_setting.max_freq * 100000UL;
-            vfosetup();
+            applyVfoChange(CAT_CHANGE_FREQ);
           }
           break;
 
         case 1: //Переключение каналов
           adjustValue(band, inc, dec, (uint8_t)0, general_setting.number_of_bands);
           memory(MEM_READ);
-          vfosetup();
+          applyVfoChange(CAT_CHANGE_FREQ | CAT_CHANGE_MODE);
           break;
 
         case 2: //Настройка ШАГА настройки
@@ -612,7 +834,7 @@ void readencoder() { // работа с енкодером
 
         case 3: //Переключение LSB|USB.
           band_setting.mode = !band_setting.mode;
-          vfosetup();
+          applyVfoChange(CAT_CHANGE_MODE);
           break;
 
         case 4: //Переключение If-Shift.
@@ -2115,11 +2337,10 @@ void pttsensor() {
 }
 
 void rxtxcontrol() {
-  if (!txen && state && (!cwtxen || (general_setting.cwtype & CWT_TX_ENABLE))) 
-  {
+  if (!txen && ((state && (!cwtxen || (general_setting.cwtype & CWT_TX_ENABLE))) || catPttRequest)) {
     digitalWrite(txenpin, HIGH);
   }
-  if (txen && !state) {
+  if (txen && !state && !catPttRequest) {
     digitalWrite(txenpin, LOW);
     digitalWrite(rxenpin, LOW);
   }
