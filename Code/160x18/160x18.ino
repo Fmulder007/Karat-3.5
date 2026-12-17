@@ -499,6 +499,17 @@ void catHandleFrame() {
       catQueueCode(0xFB);
       break;
 
+    case 0x19: // Read transceiver ID.
+      if (dataLength == 1 && data[0] == 0x00) {
+        replyData[0] = 0x00;
+        replyData[1] = CAT_RADIO_ADDRESS;
+        catQueueReply(0x19, replyData, 2);
+      }
+      else {
+        catQueueCode(0xFA);
+      }
+      break;
+
     case 0x1C: // RX/TX status and CAT PTT.
       if (dataLength == 1 && data[0] == 0x00) {
         replyData[0] = 0x00;
