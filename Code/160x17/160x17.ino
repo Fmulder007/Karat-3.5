@@ -1412,6 +1412,8 @@ void mainscreen() { //Процедура рисования главного э�
   }*/
 
 void vfosetup() {
+  if (cwtxen && !(general_setting.cwtype & CWT_TX_ENABLE)) return;
+
   uint32_t lo_freq = band_setting.mode ? general_setting.usb_lo_freq : general_setting.lsb_lo_freq;
   uint32_t f0 = band_setting.vfo_freq + general_setting.bfo_freq + lo_freq;
   uint32_t f1 = lo_freq;
@@ -2135,7 +2137,7 @@ void bpfset() {
   if (txen && general_setting.PowerDoubler && !toneen) bitSet(byteToSend, 5); //Установка разрешения работы удвоителя
   if (general_setting.ALC_RX)bitSet(byteToSend, 6); //Установка разрешения работы АРУ
   //if (cwkeydown) bitSet(byteToSend, 7); // Включение CW-инжектора BFO
-  if (cwtxen) bitSet(byteToSend, 7); // Включение CW-инжектора BFO
+  if (cwtxen && (general_setting.cwtype & CWT_TX_ENABLE)) bitSet(byteToSend, 7); // CW-инжектор только при разрешённой передаче
   digitalWrite(latchPin, LOW);
   shiftOut(dataPin, clockPin, MSBFIRST, byteToSend);
   digitalWrite(latchPin, HIGH);
