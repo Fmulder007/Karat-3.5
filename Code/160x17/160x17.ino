@@ -2112,13 +2112,13 @@ void pttsensor() {
 }
 
 void rxtxcontrol() {
-  if (!txen && state) {
-    //digitalWrite (rxenpin, LOW);
-    digitalWrite (txenpin, HIGH);
+  if (!txen && state && (!cwtxen || (general_setting.cwtype & CWT_TX_ENABLE))) 
+  {
+    digitalWrite(txenpin, HIGH);
   }
   if (txen && !state) {
-    digitalWrite (txenpin, LOW);
-    digitalWrite (rxenpin, LOW);
+    digitalWrite(txenpin, LOW);
+    digitalWrite(rxenpin, LOW);
   }
 }
 
