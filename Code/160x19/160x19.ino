@@ -1472,7 +1472,7 @@ void mainscreen() { //Процедура рисования главного э�
         display.println(F("Нет"));
       }
       display.setScale(1);
-      display.println(menu);
+      display.print(menu);
       display.println(F(" Реверс энкодера"));
       break;
 
