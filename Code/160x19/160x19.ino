@@ -59,7 +59,7 @@
 #define dashpin 7 // CW TX dash.
 #define txenpin 9 // TX en out pin.
 #define rxenpin 8 // ATU-100 en out pin.
-#define tonefreq 500 // Частота тонального сигнала для настройки TX.
+#define ANT_TUNE_SHIFT_HZ 1000UL // Сдвиг несущей при настройке антенны, Гц.
 #define pttdelay 50 //Задержка выключения PTT.
 
 #define CAT_BAUD 9600
@@ -78,6 +78,7 @@
 #define CWT_IAMBIC_B     0x02  // 0: Iambic A, 1: Iambic B
 #define CWT_REVERSE      0x04  // 0: Normal, 1: REV
 #define CWT_TX_ENABLE    0x08  // 0: Обучение, 1: TX разрешён
+#define CWT_VOLUME_MASK  0xF0  // Старшая тетрада: громкость самоконтроля 0–15
 
 #define minEncSpeed 1000 // Минимальная скорость вращения энкодера.
 
@@ -126,7 +127,7 @@ struct general_set {
   //CW Section
   uint8_t cwdelay = 50; // Задержка переключения на прием после CW передачи * 10мсек
   uint8_t cwtone = 70; // Сдвиг частоты CW *10 Гц
-  uint8_t cwtype = 0; // Битовые настройки CW: BUG, A/B, REV, обучение/TX
+  uint8_t cwtype = 0x50; // Бит 0: BUG/Paddle; бит 1: Iambic A/B; бит 2: Normal/REV; бит 3: обучение/TX; биты 4–7: громкость самоконтроля 0–15 (заводское значение 5).
   bool PowerDoubler = 1; // ВКЛ-ВЫКЛ удвоителя питания.
   int32_t if_shift = 0; // Значение If-Shift.
   bool ALC_RX = 0; // ВКЛ-ВЫКЛ АРУ Приемника.
@@ -166,7 +167,7 @@ uint8_t mybatt = 0;
 int8_t temperature = 0;
 uint16_t screenstep = 1000;
 uint16_t rawbatt = 0;
-bool toneen = false;
+bool antTuneActive = false;
 
 long oldPosition  = 0;
 bool actencf = false;
@@ -302,6 +303,35 @@ bool tempPowerKnown = false;
 tmElements_t tm;
 
 
+// Аппаратный самоконтроль на D10 (OC1B), Timer1 Fast PWM mode 15.
+void monitorPwmInit() {
+  TCCR1A = 0;
+  TCCR1B = 0;
+  TCNT1 = 0;
+  OCR1A = 0xFFFF;
+  OCR1B = 0;
+  TIMSK1 = 0;
+  TCCR1A = _BV(WGM11) | _BV(WGM10);
+  TCCR1B = _BV(WGM13) | _BV(WGM12) | _BV(CS10); // TOP=OCR1A, делитель 1
+}
+
+void monitorPwmSetDuty() {
+  uint8_t volume = (general_setting.cwtype & CWT_VOLUME_MASK) >> 4;
+  OCR1B = (uint16_t)((((uint32_t)OCR1A + 1U) * (volume + 1U)) >> 5);
+}
+
+void monitorToneStart(uint16_t frequency) {
+  uint32_t period = (F_CPU + (frequency / 2UL)) / frequency;
+  OCR1A = (uint16_t)(period - 1UL);
+  monitorPwmSetDuty();
+  TCCR1A = (TCCR1A & (uint8_t)~(_BV(COM1B1) | _BV(COM1B0))) | _BV(COM1B1);
+}
+
+void monitorToneStop() {
+  TCCR1A &= (uint8_t)~(_BV(COM1B1) | _BV(COM1B0));
+  digitalWrite(10, LOW);
+}
+
 void setup() {
 
   Serial.begin(CAT_BAUD);
@@ -328,7 +358,9 @@ void setup() {
   pinMode(myEncBtn, INPUT);
   pinMode(fwdpin, INPUT);
   pinMode(revpin, INPUT);
-  pinMode (10, OUTPUT);      // настроить пин как выход
+  pinMode (10, OUTPUT);      // выход самоконтроля OC1B
+  digitalWrite(10, LOW);
+  monitorPwmInit();
   // настройка пинов 74hc595
   pinMode(latchPin, OUTPUT);
   pinMode(clockPin, OUTPUT);
@@ -740,7 +772,7 @@ void pushknob () {  // Обработка нажатия на кноб
       else {
         menu ++; //Переходим на меню дальше
         if (menu == 7) menu = 0; //Если меню 7 выйти на главный экран
-        if (menu > 33 && menu < 100) menu = 20; //Если меню > 33 но < 100 перейти на меню 20
+        if (menu > 34 && menu < 100) menu = 20; //Если меню > 33 но < 100 перейти на меню 20
         if (menu > 112) menu = 100; //Если меню больше 112 перейти на меню 100
       }
       if (!general_setting.number_of_bands && (menu == 1 || menu == 100)) menu++; // Если каналы не настроены, то нет меню 1 и 100
@@ -752,8 +784,8 @@ void pushknob () {  // Обработка нажатия на кноб
           case 20:
           case 21:
           case 22:
-          case 32:
-          case 33: menu = 23;
+          case 33:
+          case 34: menu = 23;
             break;
         }
       }
@@ -894,43 +926,53 @@ void readencoder() { // работа с енкодером
           timesetup = true;
           break;
 
-        case 25: // Тип CW-ключа: BUG / Paddle (бит 0).
+        case 25: // Громкость самоконтроля, биты 4–7.
+          {
+            uint8_t volume = (general_setting.cwtype & CWT_VOLUME_MASK) >> 4;
+            adjustValue(volume, inc, dec, (uint8_t)0, (uint8_t)15);
+            general_setting.cwtype =
+              (general_setting.cwtype & (uint8_t)~CWT_VOLUME_MASK) | (volume << 4);
+            if (cwsemitoneen || antTuneActive) monitorPwmSetDuty();
+          }
+          break;
+
+        case 26: // Тип CW-ключа: BUG / Paddle (бит 0).
           if (inc) general_setting.cwtype |= CWT_PADDLE;
           if (dec) general_setting.cwtype &= (uint8_t)~CWT_PADDLE;
           break;
 
-        case 26: // Алгоритм Paddle: Iambic A / B (бит 1).
+        case 27: // Алгоритм Paddle: Iambic A / B (бит 1).
           if (inc) general_setting.cwtype |= CWT_IAMBIC_B;
           if (dec) general_setting.cwtype &= (uint8_t)~CWT_IAMBIC_B;
           break;
 
-        case 27: // Раскладка Paddle: Normal / REV (бит 2).
+        case 28: // Раскладка Paddle: Normal / REV (бит 2).
           if (inc) general_setting.cwtype |= CWT_REVERSE;
           if (dec) general_setting.cwtype &= (uint8_t)~CWT_REVERSE;
           break;
 
-        case 28: // Выход CW: обучение / TX разрешён (бит 3).
+        case 29: // Выход CW: обучение / TX разрешён (бит 3).
           if (inc) general_setting.cwtype |= CWT_TX_ENABLE;
           if (dec) general_setting.cwtype &= (uint8_t)~CWT_TX_ENABLE;
           break;
 
-        case 29: // Настройка CW-Delay.
+        case 30: // Настройка CW-Delay.
           adjustValue(general_setting.cwdelay, inc, dec, (uint8_t)10, (uint8_t)255);
           break;
 
-        case 30: // Настройка CW-Tone.
-          adjustValue(general_setting.cwtone, inc, dec, (uint8_t)10, (uint8_t)255);
+        case 31: // Настройка CW-Tone, 300–2550 Гц.
+          adjustValue(general_setting.cwtone, inc, dec, (uint8_t)30, (uint8_t)255);
           break;
 
-        case 31: // Скорость Paddle, WPM.
+        case 32: // Скорость Paddle, WPM.
           adjustValue(general_setting.cwWPM, inc, dec, (uint8_t)5, (uint8_t)40);
           break;
 
-        case 32: // Настройка делителя импульсов энкодера.
+        case 33: // Настройка делителя импульсов энкодера.
           adjustValue(general_setting.mem_enc_div, inc, dec, (uint8_t)1, (uint8_t)255);
           break;
 
-        case 33: // Инверсия энкодера.
+        case 34: // Инверсия энкодера.
           if (general_setting.reverse_encoder) {
             general_setting.reverse_encoder = false;
           }
@@ -1338,7 +1380,14 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Уст. Минут"));
       break;
 
-    case 25: // Тип CW-ключа Прямой / Ямбик.
+    case 25: // Громкость самоконтроля.
+      display.println((general_setting.cwtype & CWT_VOLUME_MASK) >> 4);
+      display.setScale(1);
+      display.print(menu);
+      display.print(F(" Громкость СК"));
+      break;
+
+    case 26: // Тип CW-ключа Прямой / Ямбик.
       if (general_setting.cwtype & CWT_PADDLE) {
         display.println(F("Ямбик"));
       }
@@ -1350,7 +1399,7 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Тип CW-ключа"));
       break;
 
-    case 26: // Режим Ямбик A / B.
+    case 27: // Режим Ямбик A / B.
       if (general_setting.cwtype & CWT_IAMBIC_B) {
         display.println(F("В"));
       }
@@ -1362,7 +1411,7 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Режим Ямбик"));
       break;
 
-    case 27: // Раскладка Ямбик Normal / REV.
+    case 28: // Раскладка Ямбик Normal / REV.
       if (general_setting.cwtype & CWT_REVERSE) {
         display.println(F("Да"));
       }
@@ -1374,7 +1423,7 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Реверс Ямбик"));
       break;
 
-    case 28: // Обучение / разрешение TX.
+    case 29: // Обучение / разрешение TX.
       if (general_setting.cwtype & CWT_TX_ENABLE) {
         display.println(F("Нет"));
       }
@@ -1386,35 +1435,35 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Обучение CW"));
       break;
 
-    case 29: // Настройка CW-Delay.
+    case 30: // Настройка CW-Delay.
       display.println(general_setting.cwdelay * 10);
       display.setScale(1);
       display.print(menu);
       display.print(F(" Задержка CW"));
       break;
 
-    case 30: // Настройка CW-Tone.
+    case 31: // Настройка CW-Tone.
       display.println(general_setting.cwtone * 10);
       display.setScale(1);
       display.print(menu);
       display.print(F(" Тон CW Гц"));
       break;
 
-    case 31: // Скорость Ямбик.
+    case 32: // Скорость Ямбик.
       display.println(general_setting.cwWPM);
       display.setScale(1);
       display.print(menu);
       display.print(F(" Ямбик WPM"));
       break;
 
-    case 32: // Делитель импульсов энкодера.
+    case 33: // Делитель импульсов энкодера.
       display.println(general_setting.mem_enc_div);
       display.setScale(1);
       display.print(menu);
       display.print(F(" !Делитель энкодера!"));
       break;
 
-    case 33: // Инверсия энкодера.
+    case 34: // Инверсия энкодера.
       if (general_setting.reverse_encoder) {
         display.println(F("Да"));
       }
@@ -1423,7 +1472,7 @@ void mainscreen() { //Процедура рисования главного э�
         display.println(F("Нет"));
       }
       display.setScale(1);
-      display.print(menu);
+      display.println(menu);
       display.println(F(" Реверс энкодера"));
       break;
 
@@ -1654,21 +1703,20 @@ void vfosetup() {
   uint32_t f0 = band_setting.vfo_freq + general_setting.bfo_freq + lo_freq;
   uint32_t f1 = lo_freq;
 
-  //if (cwtxen && cwkeydown) { // CW keyDOWN
-  if (cwtxen) { // Если на передаче в CW
-  if (cwkeydown){ // И если ключ нажат
-    if (band_setting.mode) { // То выдать несущую со сдвигом на величину тона CW
-      f1 -= general_setting.cwtone * 10UL; // USB
+  if (cwtxen) { // Передача CW
+    if (cwkeydown) {
+      if (band_setting.mode) f1 -= general_setting.cwtone * 10UL; // USB
+      else f1 += general_setting.cwtone * 10UL; // LSB
     }
     else {
-      f1 += general_setting.cwtone * 10UL; // LSB
+      f1 = 0;
     }
   }
-  else { // Если ключ не нажат, то несущую погасить
-	  f1=0;
+  else if (antTuneActive) { // Настройка антенны
+    if (band_setting.mode) f1 -= ANT_TUNE_SHIFT_HZ; // USB
+    else f1 += ANT_TUNE_SHIFT_HZ; // LSB
   }
-  }
-  else if (!cwtxen && !txen) { // RX
+  else if (!txen) { // Приём
     f0 += general_setting.if_shift;
     f1 += general_setting.if_shift;
   }
@@ -2039,15 +2087,12 @@ void versionprint() {
 
 
 void cwsemitonegen() {
-  if (cwtxen && cwkeydown && !cwsemitoneen) {
-    if (!menu) {
-      Timer1.setFrequency(general_setting.cwtone * 20);                 // Включаем тональник
-      Timer1.outputEnable(CHANNEL_B, TOGGLE_PIN);   // в момент срабатывания таймера пин будет переключаться
-      cwsemitoneen = true;
-    }
+  if (cwtxen && cwkeydown && !cwsemitoneen && !menu) {
+    monitorToneStart((uint16_t)(general_setting.cwtone * 10UL));
+    cwsemitoneen = true;
   }
   if (!cwkeydown && cwsemitoneen) {
-    Timer1.outputDisable(CHANNEL_B); // Если включен тональник, выключаем его
+    monitorToneStop();
     cwsemitoneen = false;
   }
 }
@@ -2306,49 +2351,47 @@ void pttsensor() {
     else {                            // Если нет контакта PTT
       pttcount = 0;                   // Сбросить счетчик
       if (ptten) {                       // Если на передаче
-        if (pttdown) {                   //  и PTT был нажат, то
-          pttreleasetimer = millis();         // запоминаем момент отпускания PTT.
-          pttdown = false;                    // Запоминаем, что PTT отпустили.
+        if (pttdown) {                   // и PTT был нажат
+          pttreleasetimer = millis();
+          pttdown = false;
         }
 
-        if (!pttdown && (millis() - pttreleasetimer >= pttdelay)) {  //  Если отпустили давно, то:
-          ptten = false;                                                    //  переводим на прием
-          if (toneen) {
-            Timer1.outputDisable(CHANNEL_B); // Если включен тональник, выключаем его
+        if (!pttdown && (millis() - pttreleasetimer >= pttdelay)) {
+          ptten = false;
+          if (antTuneActive) {
+            monitorToneStop();
             delay(100);
-            toneen = false;
+            antTuneActive = false;
             bpfset();
           }
           vfosetup();
           state = false;
-
         }
       }
     }
 
-    if (pttcount > 10)  {   // Если счетчик непрерывно нажатого PTT больше 10 то:
-      pttcount = 10;        // 1 - поддерживаем счетчик pttcount на 10
-      if (!pttdown) pttdown = true;       // 2 - запоминаем, что PTT нажат
+    if (pttcount > 10) {
+      pttcount = 10;
+      if (!pttdown) pttdown = true;
       if (!ptten) {
-        ptten = true;         // 3 - переводим на PTT передачу
-        vfosetup();
-        state = true;
+        ptten = true;
 
-
-        if (menu > 0 && menu <= 3) {   // Если PTT в быстром меню - дать тон
+        if (menu > 0 && menu <= 3) { // PTT из быстрого меню: настройка антенны
           menu = 0;
           delay(100);
-          Timer1.setFrequency(500 * 2);                 // Включаем тональник на 500 герц
-          Timer1.outputEnable(CHANNEL_B, TOGGLE_PIN);   // в момент срабатывания таймера пин будет переключаться
-          toneen = true;
-          digitalWrite (rxenpin, HIGH);
-          bpfset();
+          antTuneActive = true;
+          digitalWrite(rxenpin, HIGH);
+          vfosetup();
+          monitorToneStart(ANT_TUNE_SHIFT_HZ);
         }
+        else {
+          vfosetup();
+        }
+        state = true;
       }
     }
   }
 }
-
 void rxtxcontrol() {
   if (!txen && ((state && (!cwtxen || (general_setting.cwtype & CWT_TX_ENABLE))) || catPttRequest)) {
     digitalWrite(txenpin, HIGH);
@@ -2369,10 +2412,10 @@ void bpfset() {
   if (bpf_freq >= general_setting.b3) bpf_set = 3;
   if (bpf_freq >= general_setting.b4) bpf_set = 4;
   bitSet(byteToSend, bpf_set); // Установка нужного бита управления ДПФ
-  if (txen && general_setting.PowerDoubler && !toneen) bitSet(byteToSend, 5); //Установка разрешения работы удвоителя
+  if (txen && general_setting.PowerDoubler && !antTuneActive) bitSet(byteToSend, 5); //Установка разрешения работы удвоителя
   if (general_setting.ALC_RX)bitSet(byteToSend, 6); //Установка разрешения работы АРУ
   //if (cwkeydown) bitSet(byteToSend, 7); // Включение CW-инжектора BFO
-  if (cwtxen && (general_setting.cwtype & CWT_TX_ENABLE)) bitSet(byteToSend, 7); // CW-инжектор только при разрешённой передаче
+  if (antTuneActive || (cwtxen && (general_setting.cwtype & CWT_TX_ENABLE))) bitSet(byteToSend, 7); // CW-инжектор при CW TX и настройке антенны
   digitalWrite(latchPin, LOW);
   shiftOut(dataPin, clockPin, MSBFIRST, byteToSend);
   digitalWrite(latchPin, HIGH);
