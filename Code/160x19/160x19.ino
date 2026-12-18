@@ -303,35 +303,6 @@ bool tempPowerKnown = false;
 tmElements_t tm;
 
 
-// Аппаратный самоконтроль на D10 (OC1B), Timer1 Fast PWM mode 15.
-void monitorPwmInit() {
-  TCCR1A = 0;
-  TCCR1B = 0;
-  TCNT1 = 0;
-  OCR1A = 0xFFFF;
-  OCR1B = 0;
-  TIMSK1 = 0;
-  TCCR1A = _BV(WGM11) | _BV(WGM10);
-  TCCR1B = _BV(WGM13) | _BV(WGM12) | _BV(CS10); // TOP=OCR1A, делитель 1
-}
-
-void monitorPwmSetDuty() {
-  uint8_t volume = (general_setting.cwtype & CWT_VOLUME_MASK) >> 4;
-  OCR1B = (uint16_t)((((uint32_t)OCR1A + 1U) * (volume + 1U)) >> 5);
-}
-
-void monitorToneStart(uint16_t frequency) {
-  uint32_t period = (F_CPU + (frequency / 2UL)) / frequency;
-  OCR1A = (uint16_t)(period - 1UL);
-  monitorPwmSetDuty();
-  TCCR1A = (TCCR1A & (uint8_t)~(_BV(COM1B1) | _BV(COM1B0))) | _BV(COM1B1);
-}
-
-void monitorToneStop() {
-  TCCR1A &= (uint8_t)~(_BV(COM1B1) | _BV(COM1B0));
-  digitalWrite(10, LOW);
-}
-
 void setup() {
 
   Serial.begin(CAT_BAUD);
@@ -761,7 +732,7 @@ void pushknob () {  // Обработка нажатия на кноб
         else menu = 20;// Если долгое нажатие на главном экране, то перейти в юзерменю
       }
       else if (menu != 0) {
-        monitorToneStop();
+        monitorToneStop(); // Стоп тона самоконтроля при выходе на главный экран долгим нажатием.
         menu = 0; // Если долгое нажатие не на главном экране, то перейти на главный экран
       }
     }
@@ -794,10 +765,10 @@ void pushknob () {  // Обработка нажатия на кноб
       }
 
       if (menu == 25 || menu == 31) {
-        monitorToneStart((uint16_t)(general_setting.cwtone * 10UL));
+        monitorToneStart((uint16_t)(general_setting.cwtone * 10UL)); // Запуск тона самоконтроля при входе в меню громкости или частоты CW.
       }
       else if (menu == 26 || menu == 32) {
-        monitorToneStop();
+        monitorToneStop(); // Стоп тона самоконтроля при выходе из меню громкости или частоты CW.
       }
 
       //if (menu == 104) band_setting.mode = false;
@@ -2107,6 +2078,36 @@ void cwsemitonegen() {
     monitorToneStop();
     cwsemitoneen = false;
   }
+}
+
+
+// Аппаратный самоконтроль на D10 (OC1B), Timer1 Fast PWM mode 15.
+void monitorPwmInit() {
+  TCCR1A = 0;
+  TCCR1B = 0;
+  TCNT1 = 0;
+  OCR1A = 0xFFFF;
+  OCR1B = 0;
+  TIMSK1 = 0;
+  TCCR1A = _BV(WGM11) | _BV(WGM10);
+  TCCR1B = _BV(WGM13) | _BV(WGM12) | _BV(CS10); // TOP=OCR1A, делитель 1
+}
+
+void monitorPwmSetDuty() {
+  uint8_t volume = (general_setting.cwtype & CWT_VOLUME_MASK) >> 4;
+  OCR1B = (uint16_t)((((uint32_t)OCR1A + 1U) * (volume + 1U)) >> 5);
+}
+
+void monitorToneStart(uint16_t frequency) {
+  uint32_t period = (F_CPU + (frequency / 2UL)) / frequency;
+  OCR1A = (uint16_t)(period - 1UL);
+  monitorPwmSetDuty();
+  TCCR1A = (TCCR1A & (uint8_t)~(_BV(COM1B1) | _BV(COM1B0))) | _BV(COM1B1);
+}
+
+void monitorToneStop() {
+  TCCR1A &= (uint8_t)~(_BV(COM1B1) | _BV(COM1B0));
+  digitalWrite(10, LOW);
 }
 
 
