@@ -760,7 +760,10 @@ void pushknob () {  // Обработка нажатия на кноб
         if (general_setting.cmode) menu = 23;
         else menu = 20;// Если долгое нажатие на главном экране, то перейти в юзерменю
       }
-      else if (menu != 0) menu = 0;           // Если долгое нажатие не на главном экране, то перейти на главный экран
+      else if (menu != 0) {
+        monitorToneStop();
+        menu = 0; // Если долгое нажатие не на главном экране, то перейти на главный экран
+      }
     }
 
     if (knobupmillis - knobMillis < 1000 && knobupmillis - knobMillis > 100) { //Если кноб отпущен и был нажат и времени от таймера прошло 100Мс
@@ -789,6 +792,14 @@ void pushknob () {  // Обработка нажатия на кноб
             break;
         }
       }
+
+      if (menu == 25 || menu == 31) {
+        monitorToneStart((uint16_t)(general_setting.cwtone * 10UL));
+      }
+      else if (menu == 26 || menu == 32) {
+        monitorToneStop();
+      }
+
       //if (menu == 104) band_setting.mode = false;
       //if (menu == 105) band_setting.mode = true;
     }
@@ -932,7 +943,7 @@ void readencoder() { // работа с енкодером
             adjustValue(volume, inc, dec, (uint8_t)0, (uint8_t)15);
             general_setting.cwtype =
               (general_setting.cwtype & (uint8_t)~CWT_VOLUME_MASK) | (volume << 4);
-            if (cwsemitoneen || antTuneActive) monitorPwmSetDuty();
+            monitorPwmSetDuty();
           }
           break;
 
@@ -962,6 +973,7 @@ void readencoder() { // работа с енкодером
 
         case 31: // Настройка CW-Tone, 300–2550 Гц.
           adjustValue(general_setting.cwtone, inc, dec, (uint8_t)30, (uint8_t)255);
+          monitorToneStart((uint16_t)(general_setting.cwtone * 10UL));
           break;
 
         case 32: // Скорость Paddle, WPM.
