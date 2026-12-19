@@ -1542,7 +1542,7 @@ void mainscreen() { //Процедура рисования главного э�
       display.setScale(1);
       display.print(menu);
       display.print(F(" Граница ДПФ1 "));
-      display.print(F("kHz"));
+      display.print(F("кГц"));
       break;
 
     case 108: //Настройка b2 bpf
@@ -1550,7 +1550,7 @@ void mainscreen() { //Процедура рисования главного э�
       display.setScale(1);
       display.print(menu);
       display.print(F(" Граница ДПФ2 "));
-      display.print(F("kHz"));
+      display.print(F("кГц"));
       break;
 
     case 109: //Настройка b3 bpf
@@ -1558,7 +1558,7 @@ void mainscreen() { //Процедура рисования главного э�
       display.setScale(1);
       display.print(menu);
       display.print(F(" Граница ДПФ3 "));
-      display.print(F("kHz"));
+      display.print(F("кГц"));
       break;
 
     case 110: //Настройка b4 bpf
@@ -1566,7 +1566,7 @@ void mainscreen() { //Процедура рисования главного э�
       display.setScale(1);
       display.print(menu);
       display.print(F(" Граница ДПФ4 "));
-      display.print(F("kHz"));
+      display.print(F("кГц"));
       break;
 
     case 111: //Backup Setting
