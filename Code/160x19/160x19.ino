@@ -2093,7 +2093,18 @@ void monitorPwmInit() {
 
 void monitorPwmSetDuty() {
   uint8_t volume = (general_setting.cwtype & CWT_VOLUME_MASK) >> 4;
-  OCR1B = (uint16_t)((((uint32_t)OCR1A + 1U) * (volume + 1U)) >> 5);
+  uint16_t level;
+
+  if (volume == 15) {
+    level = 16384U;
+  }
+  else {
+    level = (uint16_t)(1024U +
+                       (volume * (1684U + 316U * volume - 24U * volume * volume)) /
+                       (16U - volume));
+  }
+
+  OCR1B = (uint16_t)((((uint32_t)OCR1A + 1U) * level) >> 15);
 }
 
 void monitorToneStart(uint16_t frequency) {
