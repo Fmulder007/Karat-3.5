@@ -69,9 +69,7 @@
 #define CAT_TX_BUFFER_SIZE 12
 #define CAT_CHANGE_FREQ 0x01
 #define CAT_CHANGE_MODE 0x02
-#ifndef CW_PADDLE_DEBOUNCE_MS
-#define CW_PADDLE_DEBOUNCE_MS 5   // Фильтрация дребезга контактов Paddle
-#endif
+#define CW_DEBOUNCE_COUNT 10 // Порог счётчика антидребезга CW.
 
 // Битовые настройки CW в general_setting.cwtype.
 #define CWT_PADDLE       0x01  // 0: BUG, 1: Paddle
@@ -2139,8 +2137,8 @@ void cw() { // Единая процедура всех режимов CW
       }
     }
 
-    if (cwkeycount > 10) {
-      cwkeycount = 10;
+    if (cwkeycount > CW_DEBOUNCE_COUNT) {
+      cwkeycount = CW_DEBOUNCE_COUNT;
 
       if (!cwkeydown) {
         cwkeydown = true;
@@ -2176,10 +2174,8 @@ void cw() { // Единая процедура всех режимов CW
   static bool paddleInitialized = false;
   static bool dotStable = false;
   static bool dashStable = false;
-  static bool dotCandidate = false;
-  static bool dashCandidate = false;
-  static uint32_t dotCandidateSince = 0;
-  static uint32_t dashCandidateSince = 0;
+  static uint8_t dotKeyCount = 0;
+  static uint8_t dashKeyCount = 0;
   static uint32_t dotReleaseAt = 0;
   static uint32_t dashReleaseAt = 0;
 
@@ -2202,45 +2198,51 @@ void cw() { // Единая процедура всех режимов CW
   if (!paddleInitialized) {
     dotStable = (digitalRead(dotpin) == LOW);
     dashStable = (digitalRead(dashpin) == LOW);
-    dotCandidate = dotStable;
-    dashCandidate = dashStable;
-    dotCandidateSince = now;
-    dashCandidateSince = now;
+    dotKeyCount = dotStable ? CW_DEBOUNCE_COUNT : 0;
+    dashKeyCount = dashStable ? CW_DEBOUNCE_COUNT : 0;
     dotMemory = paddleReverse ? dashStable : dotStable;
     dashMemory = paddleReverse ? dotStable : dashStable;
     paddleInitialized = true;
   }
 
-  // Неблокирующая фильтрация дребезга DOT.
-  const bool dotRaw = (digitalRead(dotpin) == LOW);
-  if (dotRaw != dotCandidate) {
-    dotCandidate = dotRaw;
-    dotCandidateSince = now;
-  }
-  else if (dotCandidate != dotStable &&
-           (now - dotCandidateSince) >= CW_PADDLE_DEBOUNCE_MS) {
-    dotStable = dotCandidate;
-    if (dotStable) {
-      if (paddleReverse) dashMemory = true;
-      else dotMemory = true;
+  // Антидребезг DOT: нажатие подтверждается счётчиком, отпускание принимается сразу.
+  if (!digitalRead(dotpin)) {
+    dotKeyCount++;
+    if (dotKeyCount > CW_DEBOUNCE_COUNT) {
+      dotKeyCount = CW_DEBOUNCE_COUNT;
+      if (!dotStable) {
+        dotStable = true;
+        if (paddleReverse) dashMemory = true;
+        else dotMemory = true;
+      }
     }
-    else dotReleaseAt = dotCandidateSince;
+  }
+  else {
+    dotKeyCount = 0;
+    if (dotStable) {
+      dotStable = false;
+      dotReleaseAt = now;
+    }
   }
 
-  // Неблокирующая фильтрация дребезга DASH.
-  const bool dashRaw = (digitalRead(dashpin) == LOW);
-  if (dashRaw != dashCandidate) {
-    dashCandidate = dashRaw;
-    dashCandidateSince = now;
-  }
-  else if (dashCandidate != dashStable &&
-           (now - dashCandidateSince) >= CW_PADDLE_DEBOUNCE_MS) {
-    dashStable = dashCandidate;
-    if (dashStable) {
-      if (paddleReverse) dotMemory = true;
-      else dashMemory = true;
+  // Антидребезг DASH: нажатие подтверждается счётчиком, отпускание принимается сразу.
+  if (!digitalRead(dashpin)) {
+    dashKeyCount++;
+    if (dashKeyCount > CW_DEBOUNCE_COUNT) {
+      dashKeyCount = CW_DEBOUNCE_COUNT;
+      if (!dashStable) {
+        dashStable = true;
+        if (paddleReverse) dotMemory = true;
+        else dashMemory = true;
+      }
     }
-    else dashReleaseAt = dashCandidateSince;
+  }
+  else {
+    dashKeyCount = 0;
+    if (dashStable) {
+      dashStable = false;
+      dashReleaseAt = now;
+    }
   }
 
   // Фиксируем факт одновременного нажатия обоих рычагов.
