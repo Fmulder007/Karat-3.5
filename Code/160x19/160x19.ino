@@ -181,6 +181,7 @@ bool actfmenuf = false;
 bool cwtxen = false;
 bool cwkeydown = false;
 bool cwsemitoneen = false;
+bool morsePlaying = false; // Morse Player активен: физический Paddle заблокирован
 uint32_t cwkeyreleasetimer = 0;
 uint8_t cwkeycount = 0;
 
@@ -2200,7 +2201,7 @@ void cw() { // Единая процедура всех режимов CW
   static bool haveLastElement = false;
 
   // Антидребезг DOT: нажатие подтверждается счётчиком, отпускание принимается сразу.
-  if (!digitalRead(dotpin)) {
+  if (!menu && !morsePlaying && !digitalRead(dotpin)) {
     dotKeyCount++;
     if (dotKeyCount > CW_DEBOUNCE_COUNT) {
       dotKeyCount = CW_DEBOUNCE_COUNT;
@@ -2220,7 +2221,7 @@ void cw() { // Единая процедура всех режимов CW
   }
 
   // Антидребезг DASH: нажатие подтверждается счётчиком, отпускание принимается сразу.
-  if (!digitalRead(dashpin)) {
+  if (!menu && !morsePlaying && !digitalRead(dashpin)) {
     dashKeyCount++;
     if (dashKeyCount > CW_DEBOUNCE_COUNT) {
       dashKeyCount = CW_DEBOUNCE_COUNT;
