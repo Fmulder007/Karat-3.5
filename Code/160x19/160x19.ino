@@ -2177,7 +2177,6 @@ void cw() { // Единая процедура всех режимов CW
   if (cwkeydown) previousdsp = now;
   const uint32_t dotDurationMs = 1200UL / general_setting.cwWPM;
 
-  static bool paddleInitialized = false;
   static bool dotStable = false;
   static bool dashStable = false;
   static uint8_t dotKeyCount = 0;
@@ -2199,17 +2198,6 @@ void cw() { // Единая процедура всех режимов CW
 
   static bool lastElementIsDash = false;
   static bool haveLastElement = false;
-
-  // Первичное чтение входов без искусственного нажатия после запуска.
-  if (!paddleInitialized) {
-    dotStable = (digitalRead(dotpin) == LOW);
-    dashStable = (digitalRead(dashpin) == LOW);
-    dotKeyCount = dotStable ? CW_DEBOUNCE_COUNT : 0;
-    dashKeyCount = dashStable ? CW_DEBOUNCE_COUNT : 0;
-    dotMemory = paddleReverse ? dashStable : dotStable;
-    dashMemory = paddleReverse ? dotStable : dashStable;
-    paddleInitialized = true;
-  }
 
   // Антидребезг DOT: нажатие подтверждается счётчиком, отпускание принимается сразу.
   if (!digitalRead(dotpin)) {
