@@ -2122,12 +2122,12 @@ void cw() { // Единая процедура всех режимов CW
   // BUG: прежняя логика обычного вертикального ключа.
   // Сохранена исходная логика фильтрации и управления передачей.
   if (!(general_setting.cwtype & CWT_PADDLE)) {
-    if (!menu && !digitalRead (dotpin)) { // Физический BUG принимается только в главном меню
+    if (!menu && !morsePlaying && !digitalRead (dotpin)) { // BUG доступен только в меню 0 и вне автопередачи
       cwkeycount++;
     }
     else {
       cwkeycount = 0;
-      if (cwtxen) {
+      if (cwtxen && !morsePlaying) {
         if (cwkeydown) {
           cwkeyreleasetimer = millis();
           cwkeydown = false;
