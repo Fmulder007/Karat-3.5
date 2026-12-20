@@ -2366,13 +2366,7 @@ void cw() { // Единая процедура всех режимов CW
 }
 void pttsensor() {
   if (!cwtxen) {              // Если не на передаче в CW
-    if (!ptten && menu > 3) {
-      pttcount = 0;
-      pttdown = false;
-      return;
-    }
-
-    if (!digitalRead (pttpin)) {      // Если PTT на земле, то:
+    if (menu <= 3 && !digitalRead (pttpin)) { // Физический PTT принимается только в меню 0–3
       pttcount++;                     // увеличить счетчик PTT на 1
     }
     else {                            // Если нет контакта PTT
