@@ -2121,7 +2121,7 @@ void cw() { // Единая процедура всех режимов CW
   // BUG: прежняя логика обычного вертикального ключа.
   // Сохранена исходная логика фильтрации и управления передачей.
   if (!(general_setting.cwtype & CWT_PADDLE)) {
-    if (!digitalRead (dotpin)) {     // Если DOTpin=0
+    if (!menu && !digitalRead (dotpin)) { // Физический BUG принимается только в главном меню
       cwkeycount++;
     }
     else {
@@ -2366,6 +2366,12 @@ void cw() { // Единая процедура всех режимов CW
 }
 void pttsensor() {
   if (!cwtxen) {              // Если не на передаче в CW
+    if (!ptten && menu > 3) {
+      pttcount = 0;
+      pttdown = false;
+      return;
+    }
+
     if (!digitalRead (pttpin)) {      // Если PTT на земле, то:
       pttcount++;                     // увеличить счетчик PTT на 1
     }
