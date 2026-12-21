@@ -197,6 +197,10 @@ enum : uint8_t {
   CW_TEXT_FINISH
 };
 
+enum CwCommand : uint8_t {
+  CW_BREAK
+};
+
 struct CwTextState {
   const char *text;
   uint16_t charPos;
@@ -209,6 +213,7 @@ struct CwTextState {
   uint8_t phase;
   bool loadSymbol;
   bool loadByte;
+  bool breakRequested;
   uint32_t elementStartedAt;
   uint32_t elementDurationMs;
   uint32_t nextAt;
@@ -218,6 +223,7 @@ static CwTextState cwText = {};
 
 void cw();
 void cw(const char *text);
+void cw(CwCommand command);
 
 uint32_t cwkeyreleasetimer = 0;
 uint8_t cwkeycount = 0;
@@ -2095,6 +2101,7 @@ void cw(const char *text) {
   cwText.phase = CW_TEXT_START;
   cwText.loadSymbol = true;
   cwText.loadByte = true;
+  cwText.breakRequested = false;
   cwText.elementStartedAt = 0;
   cwText.elementDurationMs = 0;
   cwText.nextAt = millis();
@@ -2102,6 +2109,26 @@ void cw(const char *text) {
   cwVirtualActive = true;
   cwVirtualKeyDown = false;
   morsePlaying = true;
+}
+
+// Прерывает только автоматическую текстовую посылку.
+// Текущая точка или тире заканчивается штатно; следующий элемент не запускается.
+void cw(CwCommand command) {
+  if (command != CW_BREAK || !morsePlaying ||
+      cwText.phase == CW_TEXT_IDLE || cwText.phase == CW_TEXT_FINISH) return;
+
+  if (cwText.phase == CW_TEXT_KEY_DOWN) {
+    cwText.breakRequested = true;
+    return;
+  }
+
+  const uint8_t wpm = (general_setting.cwWPM < 5) ? 5 : general_setting.cwWPM;
+  const uint32_t dotDurationMs = 1200UL / wpm;
+
+  cwVirtualKeyDown = false;
+  cwText.breakRequested = false;
+  cwText.nextAt = millis() + dotDurationMs * 7UL;
+  cwText.phase = CW_TEXT_FINISH;
 }
 
 void cw() { // Формирует виртуальный CW и обслуживает секвенсор выходов
@@ -2155,6 +2182,11 @@ void cw() { // Формирует виртуальный CW и обслужив�
              (now - cwText.elementStartedAt) >= cwText.elementDurationMs) {
       cwVirtualKeyDown = false;
 
+      if (cwText.breakRequested) {
+        cwText.breakRequested = false;
+        cwText.nextAt = now + dotDurationMs * 7UL;
+        cwText.phase = CW_TEXT_FINISH;
+      }
       // Внутри одного кода и между фрагментами длинного знака — 1T.
       if ((cwText.elementPos + 1U) < cwText.elementCount) {
         cwText.elementPos++;
