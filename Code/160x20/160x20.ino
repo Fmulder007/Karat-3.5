@@ -1,4 +1,4 @@
-#define ver F("160x19")
+#define ver F("160x20")
 /*
    Для Карат-3,5
     "GyverOLED.h" и меню на русском языке
