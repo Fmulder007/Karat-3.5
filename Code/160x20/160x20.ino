@@ -187,7 +187,6 @@ bool cwtxen = false;
 bool cwkeydown = false;
 bool cwsemitoneen = false;
 bool morsePlaying = false; // Сейчас исполняется текстовая CW-посылка.
-bool cwMenuExitPending = false; // Выход на главный экран после завершения CW_BREAK.
 
 // Состояние текстовой посылки, обслуживаемой обычным cw() из loop().
 enum : uint8_t {
@@ -775,14 +774,8 @@ void pushknob () {  // Обработка нажатия на кноб
         else menu = 20;// Если долгое нажатие на главном экране, то перейти в юзерменю
       }
       else if (menu != 0) {
-        if (menu == 25 || menu == 31) {
-          cw(CW_BREAK);
-          cwMenuExitPending = morsePlaying;
-          if (!cwMenuExitPending) menu = 0;
-        }
-        else {
-          menu = 0; // Если долгое нажатие не на главном экране, то перейти на главный экран
-        }
+        if (menu == 25 || menu == 31) cw(CW_BREAK);
+        menu = 0; // Если долгое нажатие не на главном экране, то перейти на главный экран
       }
     }
 
@@ -824,11 +817,6 @@ void pushknob () {  // Обработка нажатия на кноб
     mainscreen();
   }
 
-  if (cwMenuExitPending && !morsePlaying) {
-    cwMenuExitPending = false;
-    menu = 0;
-    mainscreen();
-  }
 }
 
 void storetomem() { // Если крутили енкодер, то через 10 секунд все сохранить
