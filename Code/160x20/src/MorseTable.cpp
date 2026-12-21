@@ -74,12 +74,48 @@ bool morseGetCodeRange(char symbol, uint8_t &firstByte, uint8_t &byteCount) {
     return false;
   }
 
+  // Проверяем индекс и диапазон данных до чтения таблиц смещений.
+  if (symbolIndex >= (sizeof(morseOffsets) - 1U)) {
+    firstByte = 0;
+    byteCount = 0;
+    return false;
+  }
+
   const uint8_t start = pgm_read_byte(&morseOffsets[symbolIndex]);
-  const uint8_t end = pgm_read_byte(&morseOffsets[symbolIndex + 1]);
+  const uint8_t end = pgm_read_byte(&morseOffsets[symbolIndex + 1U]);
+
+  if (end < start || end > sizeof(morseData)) {
+    firstByte = 0;
+    byteCount = 0;
+    return false;
+  }
 
   firstByte = start;
   byteCount = (uint8_t)(end - start);
   return byteCount != 0;
+}
+
+bool morseFindNextCode(const char *text, uint16_t startPos,
+                       uint16_t &foundPos, uint8_t &firstByte,
+                       uint8_t &byteCount, bool *wordGap) {
+  if (wordGap) *wordGap = false;
+  if (!text) return false;
+
+  for (uint16_t pos = startPos; text[pos] != '\\0'; pos++) {
+    if (text[pos] == ' ') {
+      if (wordGap) *wordGap = true;
+      continue;
+    }
+
+    if (morseGetCodeRange(text[pos], firstByte, byteCount)) {
+      foundPos = pos;
+      return true;
+    }
+  }
+
+  firstByte = 0;
+  byteCount = 0;
+  return false;
 }
 
 uint8_t morseReadCodeByte(uint8_t index) {
