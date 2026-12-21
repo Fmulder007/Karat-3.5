@@ -2423,7 +2423,7 @@ if (cwVirtualActive && !menu && (general_setting.cwtype & CWT_TX_ENABLE)) { //П
 		  vfosetup(); // Частота двигается на CW_Tone
 		}
     if (cwkeydown != cwVirtualKeyDown) {
-	  si.out_enable(1, cwVirtualKeyDown, 1);  // Восстанавливаем выход CLK1.
+	  si.out_enable(1, cwVirtualKeyDown, 1);  // Устанавливаем состояние CLK1 по виртуальному ключу.
 	  cwkeydown = cwVirtualKeyDown;     
 	  }
   }  
