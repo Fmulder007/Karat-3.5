@@ -96,7 +96,7 @@ bool morseGetCodeRange(char symbol, uint8_t &firstByte, uint8_t &byteCount) {
 }
 
 bool morseFindNextCode(const char *text, uint16_t startPos,
-                       uint16_t &foundPos, uint8_t &firstByte,
+                       uint16_t &nextPos, uint8_t &firstByte,
                        uint8_t &byteCount, bool *wordGap) {
   if (wordGap) *wordGap = false;
   if (!text) return false;
@@ -108,7 +108,7 @@ bool morseFindNextCode(const char *text, uint16_t startPos,
     }
 
     if (morseGetCodeRange(text[pos], firstByte, byteCount)) {
-      foundPos = pos;
+      nextPos = pos + 1U;
       return true;
     }
   }
