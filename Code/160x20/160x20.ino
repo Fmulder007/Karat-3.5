@@ -2105,24 +2105,16 @@ void cw(const char *text) {
   morsePlaying = true;
 }
 
-// Прерывает только автоматическую текстовую посылку.
-// Текущая точка или тире заканчивается штатно; следующий элемент не запускается.
+// Немедленно останавливает только автоматическую текстовую CW-посылку.
 void cw(CwCommand command) {
-  if (command != CW_BREAK || !morsePlaying ||
-      cwText.phase == CW_TEXT_IDLE || cwText.phase == CW_TEXT_FINISH) return;
-
-  if (cwText.phase == CW_TEXT_KEY_DOWN) {
-    cwText.breakRequested = true;
-    return;
-  }
-
-  const uint8_t wpm = (general_setting.cwWPM < 5) ? 5 : general_setting.cwWPM;
-  const uint32_t dotDurationMs = 1200UL / wpm;
+  if (command != CW_BREAK || !morsePlaying) return;
 
   cwVirtualKeyDown = false;
-  cwText.breakRequested = false;
-  cwText.nextAt = millis() + dotDurationMs * 7UL;
-  cwText.phase = CW_TEXT_FINISH;
+  cwVirtualActive = false;
+  morsePlaying = false;
+  cwText = {};
+
+  cwsequencer();
 }
 
 void cw() { // Формирует виртуальный CW и обслуживает секвенсор выходов
