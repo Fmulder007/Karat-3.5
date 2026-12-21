@@ -739,16 +739,24 @@ void txsensor () {
   //Если радио на приеме и нажали ТХ то txen = true
   if (txsens && !txen) {
     txen = true;
-    bpfset();
-    vfosetup();
-    mainscreen();
+    if (cwtxen) {
+      bpfset();       // CW: обновляем аппаратные ключи после подтверждения TX.
+    }
+    else {
+      vfosetup();     // Обычный TX: настройка частоты и BPF.
+      mainscreen();
+    }
   }
   //Если радио на передаче и отпустили ТХ то txen = false
   if (!txsens && txen) {
     txen = false;
-    bpfset();
-    vfosetup();
-    mainscreen();
+    if (cwtxen) {
+      bpfset();       // CW: обновляем аппаратные ключи после подтверждения RX.
+    }
+    else {
+      vfosetup();     // Обычный RX: возвращаем частоту с IF shift.
+      mainscreen();
+    }
   }
 }
 
