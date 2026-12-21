@@ -2415,19 +2415,18 @@ void cw() { // Формирует виртуальный CW и обслужив�
 
 // Секвенсор — единственное место, где виртуальный CW связывается с аппаратными выходами.
 void cwsequencer() {
-  const bool txRoute = cwVirtualActive && !menu && (general_setting.cwtype & CWT_TX_ENABLE);
-
-  // Эфирный выход. Старые флаги остаются интерфейсом для vfosetup(),
-  // bpfset() и rxtxcontrol(), но теперь выставляются только здесь.
-  if (txRoute) {
-    if (!cwtxen || cwkeydown != cwVirtualKeyDown || !state) {
-      cwtxen = true;
-      cwkeydown = cwVirtualKeyDown;
-      state = true;
-      vfosetup();
-    }
-  }
-  
+if (cwVirtualActive && !menu && (general_setting.cwtype & CWT_TX_ENABLE)) { //Проверка условий разрешения выхода в эфир
+	if (!cwtxen){ // Если ещё не на передаче! 
+		  si.out_enable(1, 0, 1);  // Выключаем выход CLK1.
+		  cwtxen = true;
+		  state = true; 
+		  vfosetup(); // Частота двигается на CW_Tone
+		}
+    if (cwkeydown != cwVirtualKeyDown) {
+	  si.out_enable(1, cwVirtualKeyDown, 1);  // Восстанавливаем выход CLK1.
+	  cwkeydown = cwVirtualKeyDown;     
+	  }
+  }  
   else if (cwtxen || cwkeydown) { //выполняется при завершении эфирного CW-сеанса
 	si.out_enable(1, 0, 1);  // Выключаем выход CLK1.
     cwtxen = false;
