@@ -774,13 +774,11 @@ void pushknob () {  // Обработка нажатия на кноб
         else menu = 20;// Если долгое нажатие на главном экране, то перейти в юзерменю
       }
       else if (menu != 0) {
-        if (menu == 25 || menu == 31) cw(CW_BREAK);
         menu = 0; // Если долгое нажатие не на главном экране, то перейти на главный экран
       }
     }
 
     if (knobupmillis - knobMillis < 1000 && knobupmillis - knobMillis > 100) { //Если кноб отпущен и был нажат и времени от таймера прошло 100Мс
-      const uint8_t previousMenu = menu;
       if (menu < 9 && menu > 0 && actfmenuf)  //Если 0<меню<9 и крутили енкодер в быстром меню, то выйти на главный экран
       {
         actfmenuf = false;
@@ -807,13 +805,10 @@ void pushknob () {  // Обработка нажатия на кноб
         }
       }
 
-      if ((previousMenu == 25 || previousMenu == 31) && menu != previousMenu) {
-        cw(CW_BREAK);
-      }
-
       //if (menu == 104) band_setting.mode = false;
       //if (menu == 105) band_setting.mode = true;
     }
+    cw(CW_BREAK);
     mainscreen();
   }
 
