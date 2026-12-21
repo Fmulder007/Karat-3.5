@@ -172,7 +172,6 @@ long oldPosition  = 0;
 bool actencf = false;
 bool txen = false;
 bool knobup = true;
-bool exitmenu = false;
 bool reqtemp = false;
 bool timesetup = false;
 bool actfmenuf = false;
@@ -213,7 +212,6 @@ struct CwTextState {
   uint8_t phase;
   bool loadSymbol;
   bool loadByte;
-  bool breakRequested;
   uint32_t elementStartedAt;
   uint32_t elementDurationMs;
   uint32_t nextAt;
@@ -2055,18 +2053,20 @@ void monitorToneStop() {
 
 // Ищет следующий поддерживаемый символ. Пробелы отмечаются отдельно.
 static bool cwTextFindNextSymbol(const char *text, uint16_t startPos,
-                                 uint16_t &foundPos, bool &wordGap) {
-  wordGap = false;
+                                 uint16_t &foundPos, bool *wordGap = 0) {
+  if (wordGap) *wordGap = false;
 
   for (uint16_t pos = startPos; text[pos] != '\0'; pos++) {
-    if (text[pos] == ' ') {
-      wordGap = true;
+    const char symbol = text[pos];
+
+    if (symbol == ' ') {
+      if (wordGap) *wordGap = true;
       continue;
     }
 
-    uint8_t firstByte;
-    uint8_t byteCount;
-    if (morseGetCodeRange(text[pos], firstByte, byteCount)) {
+    if ((symbol >= 'A' && symbol <= 'Z') ||
+        (symbol >= 'a' && symbol <= 'z') ||
+        (symbol >= '0' && symbol <= '9')) {
       foundPos = pos;
       return true;
     }
@@ -2082,8 +2082,7 @@ void cw(const char *text) {
   if (!text || !text[0] || cwVirtualActive || cwText.phase != CW_TEXT_IDLE) return;
 
   uint16_t firstPos;
-  bool leadingSpace;
-  if (!cwTextFindNextSymbol(text, 0, firstPos, leadingSpace)) return;
+  if (!cwTextFindNextSymbol(text, 0, firstPos)) return;
 
   cwText.text = text;
   cwText.charPos = firstPos;
@@ -2096,7 +2095,6 @@ void cw(const char *text) {
   cwText.phase = CW_TEXT_START;
   cwText.loadSymbol = true;
   cwText.loadByte = true;
-  cwText.breakRequested = false;
   cwText.elementStartedAt = 0;
   cwText.elementDurationMs = 0;
   cwText.nextAt = millis();
@@ -2169,13 +2167,8 @@ void cw() { // Формирует виртуальный CW и обслужив�
              (now - cwText.elementStartedAt) >= cwText.elementDurationMs) {
       cwVirtualKeyDown = false;
 
-      if (cwText.breakRequested) {
-        cwText.breakRequested = false;
-        cwText.nextAt = now + dotDurationMs * 7UL;
-        cwText.phase = CW_TEXT_FINISH;
-      }
       // Внутри одного кода и между фрагментами длинного знака — 1T.
-      else if ((cwText.elementPos + 1U) < cwText.elementCount) {
+      if ((cwText.elementPos + 1U) < cwText.elementCount) {
         cwText.elementPos++;
         cwText.nextAt = now + dotDurationMs;
         cwText.phase = CW_TEXT_GAP;
@@ -2192,7 +2185,7 @@ void cw() { // Формирует виртуальный CW и обслужив�
         uint16_t nextPos;
         bool wordGap;
         if (cwTextFindNextSymbol(cwText.text, cwText.charPos + 1U,
-                                 nextPos, wordGap)) {
+                                 nextPos, &wordGap)) {
           cwText.charPos = nextPos;
           cwText.loadSymbol = true;
           cwText.loadByte = true;
