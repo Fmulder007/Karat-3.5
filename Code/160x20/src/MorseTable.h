@@ -10,7 +10,7 @@ bool morseGetCodeRange(char symbol, uint8_t &firstByte, uint8_t &byteCount);
 // Ищет следующий символ, присутствующий в таблице.
 // Неизвестные символы пропускаются; пробелы отмечаются через wordGap.
 bool morseFindNextCode(const char *text, uint16_t startPos,
-                       uint16_t &foundPos, uint8_t &firstByte,
+                       uint16_t &nextPos, uint8_t &firstByte,
                        uint8_t &byteCount, bool *wordGap = 0);
 
 // Читает один байт кода из таблицы PROGMEM.
