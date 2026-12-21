@@ -187,6 +187,7 @@ bool cwtxen = false;
 bool cwkeydown = false;
 bool cwsemitoneen = false;
 bool morsePlaying = false; // Сейчас исполняется текстовая CW-посылка.
+bool cwMenuExitPending = false; // Выход на главный экран после завершения CW_BREAK.
 
 // Состояние текстовой посылки, обслуживаемой обычным cw() из loop().
 enum : uint8_t {
@@ -774,12 +775,18 @@ void pushknob () {  // Обработка нажатия на кноб
         else menu = 20;// Если долгое нажатие на главном экране, то перейти в юзерменю
       }
       else if (menu != 0) {
-        monitorToneStop(); // Стоп тона самоконтроля при выходе на главный экран долгим нажатием.
-        menu = 0; // Если долгое нажатие не на главном экране, то перейти на главный экран
+        if (menu == 25 || menu == 31) {
+          cw(CW_BREAK);
+          cwMenuExitPending = morsePlaying;
+        }
+        else {
+          menu = 0; // Если долгое нажатие не на главном экране, то перейти на главный экран
+        }
       }
     }
 
     if (knobupmillis - knobMillis < 1000 && knobupmillis - knobMillis > 100) { //Если кноб отпущен и был нажат и времени от таймера прошло 100Мс
+      const uint8_t previousMenu = menu;
       if (menu < 9 && menu > 0 && actfmenuf)  //Если 0<меню<9 и крутили енкодер в быстром меню, то выйти на главный экран
       {
         actfmenuf = false;
@@ -806,16 +813,19 @@ void pushknob () {  // Обработка нажатия на кноб
         }
       }
 
-      if (menu == 25 || menu == 31) {
-        monitorToneStart((uint16_t)(general_setting.cwtone * 10UL)); // Запуск тона самоконтроля при входе в меню громкости или частоты CW.
-      }
-      else if (menu == 26 || menu == 32) {
-        monitorToneStop(); // Стоп тона самоконтроля при выходе из меню громкости или частоты CW.
+      if ((previousMenu == 25 || previousMenu == 31) && menu != previousMenu) {
+        cw(CW_BREAK);
       }
 
       //if (menu == 104) band_setting.mode = false;
       //if (menu == 105) band_setting.mode = true;
     }
+    mainscreen();
+  }
+
+  if (cwMenuExitPending && !morsePlaying) {
+    cwMenuExitPending = false;
+    menu = 0;
     mainscreen();
   }
 }
@@ -956,7 +966,7 @@ void readencoder() { // работа с енкодером
             adjustValue(volume, inc, dec, (uint8_t)0, (uint8_t)15);
             general_setting.cwtype =
               (general_setting.cwtype & (uint8_t)~CWT_VOLUME_MASK) | (volume << 4);
-            monitorPwmSetDuty();
+            cw("CQ CQ CQ");
           }
           break;
 
@@ -986,7 +996,7 @@ void readencoder() { // работа с енкодером
 
         case 31: // Настройка CW-Tone, 300–2550 Гц.
           adjustValue(general_setting.cwtone, inc, dec, (uint8_t)30, (uint8_t)255);
-          monitorToneStart((uint16_t)(general_setting.cwtone * 10UL));
+          cw("CQ CQ CQ");
           break;
 
         case 32: // Скорость Paddle, WPM.
