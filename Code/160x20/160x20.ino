@@ -778,6 +778,7 @@ void pushknob () {  // Обработка нажатия на кноб
         if (menu == 25 || menu == 31) {
           cw(CW_BREAK);
           cwMenuExitPending = morsePlaying;
+          if (!cwMenuExitPending) menu = 0;
         }
         else {
           menu = 0; // Если долгое нажатие не на главном экране, то перейти на главный экран
