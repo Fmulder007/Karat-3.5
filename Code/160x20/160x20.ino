@@ -2188,7 +2188,7 @@ void cw() { // Формирует виртуальный CW и обслужив�
         cwText.phase = CW_TEXT_FINISH;
       }
       // Внутри одного кода и между фрагментами длинного знака — 1T.
-      if ((cwText.elementPos + 1U) < cwText.elementCount) {
+      else if ((cwText.elementPos + 1U) < cwText.elementCount) {
         cwText.elementPos++;
         cwText.nextAt = now + dotDurationMs;
         cwText.phase = CW_TEXT_GAP;
