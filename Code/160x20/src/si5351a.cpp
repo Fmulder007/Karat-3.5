@@ -1,4 +1,9 @@
 /*
+ * 21.12.2026, 22:18 (+10:00) — UD0DAB и Котик добавили команду out_enable()
+ * для оперативного включения и выключения выходов CLK0, CLK1 и CLK2.
+ */
+
+/*
  * ИСПРАВЛЕНИЕ ОШИБКИ set_power() — 25.11.2026
  *
  * В трёхаргументной функции все три значения мощности ошибочно
@@ -33,6 +38,7 @@
 #define SI_CLK0_CONTROL 16      // Register definitions
 #define SI_CLK1_CONTROL 17
 #define SI_CLK2_CONTROL 18
+#define SI_OUTPUT_ENABLE_CONTROL 3
 #define SI_SYNTH_PLL_A  26
 #define SI_SYNTH_PLL_B  34
 #define SI_SYNTH_MS_0   42
@@ -148,11 +154,22 @@ void Si5351::setup(uint8_t power0, uint8_t power1, uint8_t power2)
   si5351_write_reg(SI_CLK0_CONTROL, 0x80);
   si5351_write_reg(SI_CLK1_CONTROL, 0x80);
   si5351_write_reg(SI_CLK2_CONTROL, 0x80);
+  si5351_write_reg(SI_OUTPUT_ENABLE_CONTROL, 0x00);
 
   
 
   VCOFreq_Mid = (VCOFreq_Min + VCOFreq_Max) >> 1;
 }
+void Si5351::out_enable(uint8_t clk0, uint8_t clk1, uint8_t clk2)
+{
+  uint8_t disable_mask = 0;
+  if (!clk0) disable_mask |= 0x01;
+  if (!clk1) disable_mask |= 0x02;
+  if (!clk2) disable_mask |= 0x04;
+
+  si5351_write_reg(SI_OUTPUT_ENABLE_CONTROL, disable_mask);
+}
+
 void Si5351::cload(uint8_t xtal_load_c){
   si5351_write_reg(SI5351_CRYSTAL_LOAD, (xtal_load_c & SI5351_CRYSTAL_LOAD_MASK) | 0b00010010);
 }

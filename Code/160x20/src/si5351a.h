@@ -1,3 +1,8 @@
+/*
+ * 21.12.2026, 22:18 (+10:00) — UD0DAB и Котик добавили команду out_enable()
+ * для оперативного включения и выключения выходов CLK0, CLK1 и CLK2.
+ */
+
 // Full-featured library for Si5351
 // version 1.0
 // (c) Andrew Bilokon, UR5FFR
@@ -60,6 +65,9 @@ class Si5351 {
 
     // power 0=2mA, 1=4mA, 2=6mA, 3=8mA
     void setup(uint8_t power1 = 0, uint8_t power2 = 0, uint8_t power3 = 0);
+
+    // 1 = разрешить выход, 0 = отключить выход (CLK0, CLK1, CLK2).
+    void out_enable(uint8_t clk0, uint8_t clk1, uint8_t clk2);
 
     // out xtal freq to CLK0
     void out_calibrate_freq();
