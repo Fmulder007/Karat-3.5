@@ -101,7 +101,7 @@ bool morseFindNextCode(const char *text, uint16_t startPos,
   if (wordGap) *wordGap = false;
   if (!text) return false;
 
-  for (uint16_t pos = startPos; text[pos] != '\\0'; pos++) {
+  for (uint16_t pos = startPos; text[pos] != '\0'; pos++) {
     if (text[pos] == ' ') {
       if (wordGap) *wordGap = true;
       continue;
