@@ -3,10 +3,15 @@
 
 #include <stdint.h>
 
-// Возвращает диапазон байтов кода символа в morseData.
-// Поддерживаются латинские A-Z, a-z и цифры 0-9.
-// Пробел и неподдерживаемые символы возвращают false.
+// Возвращает диапазон байтов кода одного символа в morseData.
+// Пробел и символы, которых нет в таблице, возвращают false.
 bool morseGetCodeRange(char symbol, uint8_t &firstByte, uint8_t &byteCount);
+
+// Ищет следующий символ, присутствующий в таблице.
+// Неизвестные символы пропускаются; пробелы отмечаются через wordGap.
+bool morseFindNextCode(const char *text, uint16_t startPos,
+                       uint16_t &foundPos, uint8_t &firstByte,
+                       uint8_t &byteCount, bool *wordGap = 0);
 
 // Читает один байт кода из таблицы PROGMEM.
 // В каждом байте: биты 7..5 — число элементов (1..5),
