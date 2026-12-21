@@ -1632,13 +1632,8 @@ void vfosetup() {
   uint32_t f1 = lo_freq;
 
   if (cwtxen) { // Передача CW
-    if (cwkeydown) {
-      if (band_setting.mode) f1 -= general_setting.cwtone * 10UL; // USB
-      else f1 += general_setting.cwtone * 10UL; // LSB
-    }
-    else {
-      f1 = 0;
-    }
+	if (band_setting.mode) f1 -= general_setting.cwtone * 10UL; // USB
+	else f1 += general_setting.cwtone * 10UL; // LSB
   }
   else if (antTuneActive) { // Настройка антенны
     if (band_setting.mode) f1 -= ANT_TUNE_SHIFT_HZ; // USB
@@ -1648,7 +1643,6 @@ void vfosetup() {
     f0 += general_setting.if_shift;
     f1 += general_setting.if_shift;
   }
-
   si.set_freq(f0, f1, general_setting.bfo_freq);
   bpfset();
 }
