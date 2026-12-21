@@ -50,7 +50,7 @@ char ver[ ] = "160x11";
 #define dotpin 5 // CW TX dot
 #define dashpin 7 // CW TX dash
 #define txenpin 9 // TX en out pin
-#define rxenpin 8 // RX en out pin
+#define rxenpin 8 // ATU-100 en out pin
 #define tonefreq 500 // Частота тонального сигнала для настройки TX.
 #define pttdelay 50 //Задержка выключения PTT
 
@@ -146,7 +146,6 @@ bool exitmenu = false;
 bool reqtemp = false;
 bool timesetup = false;
 bool actfmenuf = false;
-bool Inertion = true;
 //bool HiBand = false;
 
 // CW flags
@@ -193,10 +192,10 @@ void setup() {
   //PTT control setup
   pinMode (pttpin, INPUT); // PTT pin input
   pinMode (txenpin, OUTPUT); // TX control pin output
-  pinMode (rxenpin, OUTPUT); // RX control pin output
+  pinMode (rxenpin, OUTPUT); // ATU-100 control pin output
   digitalWrite (pttpin, LOW); // PTT pin pullup
   digitalWrite (txenpin, LOW); // TX control pin pullup
-  digitalWrite (rxenpin, LOW); // RX control pin pullup
+  digitalWrite (rxenpin, LOW); // ATU-100 control pin pullup
 
   //CW pin`s setup
   pinMode (dotpin, INPUT);			//CW dotpin input
@@ -247,7 +246,6 @@ void loop() { // Главный цикл
   rxtxcontrol();
   pushknob();
   readencoder(); //считать енкодер
-  encInertion();
   txsensor();
   battmeter();
   if (!menu) {
@@ -377,15 +375,6 @@ void storetomem() { // Если крутили енкодер, то через 1
     actenc = millis();
     actencf = false;
     memwrite ();
-  }
-}
-
-void encInertion() { // инерция энкодера
-  if ((millis() - actenc > 200UL) && actencf && Inertion) { //через 0.2 секунды невращения
-    actenc = millis();
-    oldPosition = myEnc.read() / enc_div; //обнуляем положение энкодера, избавляет от глюков
-    if (general_setting.reverse_encoder) oldPosition *= (-1);
-    Inertion = false;
   }
 }
 
@@ -618,7 +607,6 @@ void readencoder() { // работа с енкодером
 
     }
     actenc = millis();
-    Inertion = true;
     if (!general_setting.cmode)actencf = true;
     if (menu && general_setting.cmode)actencf = true;
     mainscreen();
@@ -704,12 +692,7 @@ void mainscreen() { //Процедура рисования главного э�
           display.print(" err ");
         }
         if (actencf) {
-          if (Inertion) {
-            display.print(",");
-          }
-          else {
-            display.print (" ");
-          }
+          display.print(" ");
           display.setContrast(FullContrast);
         }
         else {
@@ -1270,6 +1253,7 @@ void pttsensor() {
           Timer1.setFrequency(500 * 2);                 // Включаем тональник на 500 герц
           Timer1.outputEnable(CHANNEL_B, TOGGLE_PIN);   // в момент срабатывания таймера пин будет переключаться
           toneen = true;
+          digitalWrite (rxenpin, HIGH);
           bpfset();
         }
       }
@@ -1279,12 +1263,12 @@ void pttsensor() {
 
 void rxtxcontrol() {
   if (!txen && state) {
-    digitalWrite (rxenpin, LOW);
+    //digitalWrite (rxenpin, LOW);
     digitalWrite (txenpin, HIGH);
   }
   if (txen && !state) {
     digitalWrite (txenpin, LOW);
-    digitalWrite (rxenpin, HIGH);
+    digitalWrite (rxenpin, LOW);
   }
 }
 
