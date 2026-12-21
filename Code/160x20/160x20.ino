@@ -202,7 +202,7 @@ enum CwCommand : uint8_t {
 
 struct CwTextState {
   const char *text;
-  uint16_t charPos;
+  uint16_t nextTextPos;
   uint8_t firstByte;
   uint8_t byteCount;
   uint8_t bytePos;
@@ -2056,13 +2056,13 @@ void monitorToneStop() {
 void cw(const char *text) {
   if (!text || !text[0] || cwVirtualActive || cwText.phase != CW_TEXT_IDLE) return;
 
-  uint16_t firstPos;
+  uint16_t nextTextPos;
   uint8_t firstByte;
   uint8_t byteCount;
-  if (!morseFindNextCode(text, 0, firstPos, firstByte, byteCount)) return;
+  if (!morseFindNextCode(text, 0, nextTextPos, firstByte, byteCount)) return;
 
   cwText.text = text;
-  cwText.charPos = firstPos;
+  cwText.nextTextPos = nextTextPos;
   cwText.firstByte = firstByte;
   cwText.byteCount = byteCount;
   cwText.bytePos = 0;
@@ -2149,13 +2149,13 @@ void cw() { // Формирует виртуальный CW и обслужив�
       }
       else {
         // Закончили символ: между буквами 3T, между словами 7T.
-        uint16_t nextPos;
+        uint16_t nextTextPos;
         uint8_t nextFirstByte;
         uint8_t nextByteCount;
         bool wordGap;
-        if (morseFindNextCode(cwText.text, cwText.charPos + 1U,
-                              nextPos, nextFirstByte, nextByteCount, &wordGap)) {
-          cwText.charPos = nextPos;
+        if (morseFindNextCode(cwText.text, cwText.nextTextPos,
+                              nextTextPos, nextFirstByte, nextByteCount, &wordGap)) {
+          cwText.nextTextPos = nextTextPos;
           cwText.firstByte = nextFirstByte;
           cwText.byteCount = nextByteCount;
           cwText.loadByte = true;
