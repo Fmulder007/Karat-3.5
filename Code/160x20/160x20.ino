@@ -210,7 +210,6 @@ struct CwTextState {
   uint8_t elementCount;
   uint8_t elementPos;
   uint8_t phase;
-  bool loadSymbol;
   bool loadByte;
   uint32_t elementStartedAt;
   uint32_t elementDurationMs;
@@ -2051,30 +2050,6 @@ void monitorToneStop() {
 }
 
 
-// Ищет следующий поддерживаемый символ. Пробелы отмечаются отдельно.
-static bool cwTextFindNextSymbol(const char *text, uint16_t startPos,
-                                 uint16_t &foundPos, bool *wordGap = 0) {
-  if (wordGap) *wordGap = false;
-
-  for (uint16_t pos = startPos; text[pos] != '\0'; pos++) {
-    const char symbol = text[pos];
-
-    if (symbol == ' ') {
-      if (wordGap) *wordGap = true;
-      continue;
-    }
-
-    if ((symbol >= 'A' && symbol <= 'Z') ||
-        (symbol >= 'a' && symbol <= 'z') ||
-        (symbol >= '0' && symbol <= '9')) {
-      foundPos = pos;
-      return true;
-    }
-  }
-
-  return false;
-}
-
 // Запускает текст только если виртуальный CW полностью свободен.
 // Указатель на строку сохраняется до окончания воспроизведения.
 // Для строковых литералов, например cw("CQ"), срок хранения гарантирован.
@@ -2082,18 +2057,19 @@ void cw(const char *text) {
   if (!text || !text[0] || cwVirtualActive || cwText.phase != CW_TEXT_IDLE) return;
 
   uint16_t firstPos;
-  if (!cwTextFindNextSymbol(text, 0, firstPos)) return;
+  uint8_t firstByte;
+  uint8_t byteCount;
+  if (!morseFindNextCode(text, 0, firstPos, firstByte, byteCount)) return;
 
   cwText.text = text;
   cwText.charPos = firstPos;
-  cwText.firstByte = 0;
-  cwText.byteCount = 0;
+  cwText.firstByte = firstByte;
+  cwText.byteCount = byteCount;
   cwText.bytePos = 0;
   cwText.pattern = 0;
   cwText.elementCount = 0;
   cwText.elementPos = 0;
   cwText.phase = CW_TEXT_START;
-  cwText.loadSymbol = true;
   cwText.loadByte = true;
   cwText.elementStartedAt = 0;
   cwText.elementDurationMs = 0;
@@ -2131,16 +2107,7 @@ void cw() { // Формирует виртуальный CW и обслужив�
     if (cwText.phase == CW_TEXT_START) {
       bool codeReady = true;
 
-      if (cwText.loadSymbol) {
-        codeReady = morseGetCodeRange(cwText.text[cwText.charPos],
-                                      cwText.firstByte, cwText.byteCount);
-        cwText.bytePos = 0;
-        cwText.elementPos = 0;
-        cwText.loadSymbol = false;
-        cwText.loadByte = true;
-      }
-
-      if (codeReady && cwText.loadByte) {
+      if (cwText.loadByte) {
         const uint8_t code = morseReadCodeByte(cwText.firstByte + cwText.bytePos);
         cwText.elementCount = code >> 5;
         cwText.pattern = code & 0x1F;
@@ -2183,11 +2150,14 @@ void cw() { // Формирует виртуальный CW и обслужив�
       else {
         // Закончили символ: между буквами 3T, между словами 7T.
         uint16_t nextPos;
+        uint8_t nextFirstByte;
+        uint8_t nextByteCount;
         bool wordGap;
-        if (cwTextFindNextSymbol(cwText.text, cwText.charPos + 1U,
-                                 nextPos, &wordGap)) {
+        if (morseFindNextCode(cwText.text, cwText.charPos + 1U,
+                              nextPos, nextFirstByte, nextByteCount, &wordGap)) {
           cwText.charPos = nextPos;
-          cwText.loadSymbol = true;
+          cwText.firstByte = nextFirstByte;
+          cwText.byteCount = nextByteCount;
           cwText.loadByte = true;
           cwText.bytePos = 0;
           cwText.elementPos = 0;
