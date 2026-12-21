@@ -98,6 +98,7 @@
 #include "src/GyverTimers.h"
 #include "EEPROM.h"
 #include "src/GyverOLED.h"
+#include "src/MorseTable.h"
 
 const static uint8_t icons_8x8[][8] PROGMEM = {
   {0x00, 0x44, 0x44, 0x5f, 0x44, 0x44, 0x00, 0x00}, // 0 - +- symbol
@@ -185,7 +186,39 @@ bool cwVirtualKeyDown = false;
 bool cwtxen = false;
 bool cwkeydown = false;
 bool cwsemitoneen = false;
-bool morsePlaying = false; // Morse Player активен: физический Paddle заблокирован
+bool morsePlaying = false; // Сейчас исполняется текстовая CW-посылка.
+
+// Состояние текстовой посылки, обслуживаемой обычным cw() из loop().
+enum : uint8_t {
+  CW_TEXT_IDLE,
+  CW_TEXT_START,
+  CW_TEXT_KEY_DOWN,
+  CW_TEXT_GAP,
+  CW_TEXT_FINISH
+};
+
+struct CwTextState {
+  const char *text;
+  uint16_t charPos;
+  uint8_t firstByte;
+  uint8_t byteCount;
+  uint8_t bytePos;
+  uint8_t pattern;
+  uint8_t elementCount;
+  uint8_t elementPos;
+  uint8_t phase;
+  bool loadSymbol;
+  bool loadByte;
+  uint32_t elementStartedAt;
+  uint32_t elementDurationMs;
+  uint32_t nextAt;
+};
+
+static CwTextState cwText = {};
+
+void cw();
+void cw(const char *text);
+
 uint32_t cwkeyreleasetimer = 0;
 uint8_t cwkeycount = 0;
 
@@ -2019,7 +2052,155 @@ void monitorToneStop() {
 }
 
 
+// Ищет следующий поддерживаемый символ. Пробелы отмечаются отдельно.
+static bool cwTextFindNextSymbol(const char *text, uint16_t startPos,
+                                 uint16_t &foundPos, bool &wordGap) {
+  wordGap = false;
+
+  for (uint16_t pos = startPos; text[pos] != '\0'; pos++) {
+    if (text[pos] == ' ') {
+      wordGap = true;
+      continue;
+    }
+
+    uint8_t firstByte;
+    uint8_t byteCount;
+    if (morseGetCodeRange(text[pos], firstByte, byteCount)) {
+      foundPos = pos;
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// Запускает текст только если виртуальный CW полностью свободен.
+// Указатель на строку сохраняется до окончания воспроизведения.
+// Для строковых литералов, например cw("CQ"), срок хранения гарантирован.
+void cw(const char *text) {
+  if (!text || !text[0] || cwVirtualActive || cwText.phase != CW_TEXT_IDLE) return;
+
+  uint16_t firstPos;
+  bool leadingSpace;
+  if (!cwTextFindNextSymbol(text, 0, firstPos, leadingSpace)) return;
+
+  cwText.text = text;
+  cwText.charPos = firstPos;
+  cwText.firstByte = 0;
+  cwText.byteCount = 0;
+  cwText.bytePos = 0;
+  cwText.pattern = 0;
+  cwText.elementCount = 0;
+  cwText.elementPos = 0;
+  cwText.phase = CW_TEXT_START;
+  cwText.loadSymbol = true;
+  cwText.loadByte = true;
+  cwText.elementStartedAt = 0;
+  cwText.elementDurationMs = 0;
+  cwText.nextAt = millis();
+
+  cwVirtualActive = true;
+  cwVirtualKeyDown = false;
+  morsePlaying = true;
+}
+
 void cw() { // Формирует виртуальный CW и обслуживает секвенсор выходов
+  // Текстовая посылка имеет исключительное владение CW до полного завершения.
+  if (morsePlaying && cwText.phase != CW_TEXT_IDLE) {
+    const uint32_t now = millis();
+    const uint8_t wpm = (general_setting.cwWPM < 5) ? 5 : general_setting.cwWPM;
+    const uint32_t dotDurationMs = 1200UL / wpm;
+
+    if (cwText.phase == CW_TEXT_GAP &&
+        (int32_t)(now - cwText.nextAt) >= 0) {
+      cwText.phase = CW_TEXT_START;
+    }
+
+    if (cwText.phase == CW_TEXT_START) {
+      bool codeReady = true;
+
+      if (cwText.loadSymbol) {
+        codeReady = morseGetCodeRange(cwText.text[cwText.charPos],
+                                      cwText.firstByte, cwText.byteCount);
+        cwText.bytePos = 0;
+        cwText.elementPos = 0;
+        cwText.loadSymbol = false;
+        cwText.loadByte = true;
+      }
+
+      if (codeReady && cwText.loadByte) {
+        const uint8_t code = morseReadCodeByte(cwText.firstByte + cwText.bytePos);
+        cwText.elementCount = code >> 5;
+        cwText.pattern = code & 0x1F;
+        cwText.elementPos = 0;
+        cwText.loadByte = false;
+
+        if (!cwText.elementCount || cwText.elementCount > 5) codeReady = false;
+      }
+
+      if (codeReady) {
+        const bool dash = (cwText.pattern & (0x10 >> cwText.elementPos)) != 0;
+        cwVirtualKeyDown = true;
+        cwText.elementStartedAt = now;
+        cwText.elementDurationMs = dash ? (dotDurationMs * 3UL) : dotDurationMs;
+        cwText.phase = CW_TEXT_KEY_DOWN;
+      }
+      else {
+        cwVirtualKeyDown = false;
+        cwText.phase = CW_TEXT_FINISH;
+        cwText.nextAt = now;
+      }
+    }
+    else if (cwText.phase == CW_TEXT_KEY_DOWN &&
+             (now - cwText.elementStartedAt) >= cwText.elementDurationMs) {
+      cwVirtualKeyDown = false;
+
+      // Внутри одного кода и между фрагментами длинного знака — 1T.
+      if ((cwText.elementPos + 1U) < cwText.elementCount) {
+        cwText.elementPos++;
+        cwText.nextAt = now + dotDurationMs;
+        cwText.phase = CW_TEXT_GAP;
+      }
+      else if ((cwText.bytePos + 1U) < cwText.byteCount) {
+        cwText.bytePos++;
+        cwText.elementPos = 0;
+        cwText.loadByte = true;
+        cwText.nextAt = now + dotDurationMs;
+        cwText.phase = CW_TEXT_GAP;
+      }
+      else {
+        // Закончили символ: между буквами 3T, между словами 7T.
+        uint16_t nextPos;
+        bool wordGap;
+        if (cwTextFindNextSymbol(cwText.text, cwText.charPos + 1U,
+                                 nextPos, wordGap)) {
+          cwText.charPos = nextPos;
+          cwText.loadSymbol = true;
+          cwText.loadByte = true;
+          cwText.bytePos = 0;
+          cwText.elementPos = 0;
+          cwText.nextAt = now + dotDurationMs * (wordGap ? 7UL : 3UL);
+          cwText.phase = CW_TEXT_GAP;
+        }
+        else {
+          // После последнего символа оставляем 7T до освобождения CW.
+          cwText.nextAt = now + dotDurationMs * 7UL;
+          cwText.phase = CW_TEXT_FINISH;
+        }
+      }
+    }
+    else if (cwText.phase == CW_TEXT_FINISH &&
+             (int32_t)(now - cwText.nextAt) >= 0) {
+      cwVirtualKeyDown = false;
+      cwVirtualActive = false;
+      morsePlaying = false;
+      cwText = {};
+    }
+
+    cwsequencer();
+    return;
+  }
+
   if (ptten) {
     cwsequencer();
     return;
