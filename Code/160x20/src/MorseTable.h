@@ -9,6 +9,7 @@ bool morseGetCodeRange(char symbol, uint8_t &firstByte, uint8_t &byteCount);
 
 // Ищет следующий символ, присутствующий в таблице.
 // Неизвестные символы пропускаются; пробелы отмечаются через wordGap.
+// nextPos — позиция сразу после найденного символа или составного токена.
 bool morseFindNextCode(const char *text, uint16_t startPos,
                        uint16_t &nextPos, uint8_t &firstByte,
                        uint8_t &byteCount, bool *wordGap = 0);
