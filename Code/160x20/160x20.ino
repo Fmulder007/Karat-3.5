@@ -981,7 +981,7 @@ void readencoder() { // работа с енкодером
           break;
 
         case 32: // Скорость Paddle, WPM.
-          adjustValue(general_setting.cwWPM, inc, dec, (uint8_t)5, (uint8_t)40);
+          adjustValue(general_setting.cwWPM, inc, dec, (uint8_t)5, (uint8_t)60);
           cw("CQ CQ CQ");
           break;
 
@@ -2044,11 +2044,26 @@ void monitorToneStart(uint16_t frequency) {
   TCCR1A = (TCCR1A & (uint8_t)~(_BV(COM1B1) | _BV(COM1B0))) | _BV(COM1B1);
 }
 
+/*
 void monitorToneStop() {
   TCCR1A &= (uint8_t)~(_BV(COM1B1) | _BV(COM1B0));
   digitalWrite(10, LOW);
 }
+*/
 
+void monitorToneStop() {
+  // Пока OC1B подключён, ждём окончания HIGH-участка.
+  if (TCCR1A & _BV(COM1B1)) {
+    while (TCNT1 <= OCR1B) {
+    }
+  }
+
+  // Подготавливаем GPIO к переходу управления на порт.
+  PORTB &= (uint8_t)~_BV(PB2);
+
+  // Отключаем OC1B в состоянии LOW.
+  TCCR1A &= (uint8_t)~(_BV(COM1B1) | _BV(COM1B0));
+}
 
 // Запускает текст только если виртуальный CW полностью свободен.
 // Указатель на строку сохраняется до окончания воспроизведения.
