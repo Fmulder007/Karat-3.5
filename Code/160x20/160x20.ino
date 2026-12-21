@@ -985,6 +985,7 @@ void readencoder() { // работа с енкодером
 
         case 32: // Скорость Paddle, WPM.
           adjustValue(general_setting.cwWPM, inc, dec, (uint8_t)5, (uint8_t)40);
+          cw("CQ CQ CQ");
           break;
 
         case 33: // Настройка делителя импульсов энкодера.
@@ -2445,9 +2446,6 @@ void cwsequencer() {
   const bool txRoute =
     cwVirtualActive && !menu && (general_setting.cwtype & CWT_TX_ENABLE);
 
-  const bool monitorRoute =
-    cwVirtualActive && (!menu || (morsePlaying && (menu == 25 || menu == 31)));
-
   // Эфирный выход. Старые флаги остаются интерфейсом для vfosetup(),
   // bpfset() и rxtxcontrol(), но теперь выставляются только здесь.
   if (txRoute) {
@@ -2466,7 +2464,7 @@ void cwsequencer() {
   }
 
   // Самоконтроль не зависит от cwtxen и состояния радиопередатчика.
-  const bool monitorKeyDown = monitorRoute && cwVirtualKeyDown;
+  const bool monitorKeyDown = cwVirtualActive && cwVirtualKeyDown;
   if (monitorKeyDown && !cwsemitoneen) {
     monitorToneStart((uint16_t)(general_setting.cwtone * 10UL));
     cwsemitoneen = true;
