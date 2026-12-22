@@ -2102,6 +2102,9 @@ void cw(CwCommand command) {
 }
 
 void cw() { // Формирует виртуальный CW и обслуживает секвенсор выходов
+  const bool cwRfRoute = !menu && (general_setting.cwtype & CWT_TX_ENABLE);
+  const bool cwRfReady = !cwRfRoute || (cwtxen && txen);
+
   // Текстовая посылка имеет исключительное владение CW до полного завершения.
   if (morsePlaying && cwText.phase != CW_TEXT_IDLE) {
     const uint32_t now = millis();
@@ -2126,7 +2129,7 @@ void cw() { // Формирует виртуальный CW и обслужив�
         if (!cwText.elementCount || cwText.elementCount > 5) codeReady = false;
       }
 
-      if (codeReady) {
+      if (codeReady && cwRfReady) {
         const bool dash = (cwText.pattern & (0x10 >> cwText.elementPos)) != 0;
         cwVirtualKeyDown = true;
         cwText.elementStartedAt = now;
@@ -2204,27 +2207,28 @@ void cw() { // Формирует виртуальный CW и обслужив�
       cwkeycount++;
     }
     else {
-      cwkeycount = 0;
       if (cwVirtualActive && !morsePlaying) {
         if (cwVirtualKeyDown) {
           cwkeyreleasetimer = millis();
           cwVirtualKeyDown = false;
           previousdsp = millis() - screenstep;
         }
+        else if (cwkeycount) {
+          // Ключ отпущен до готовности TX: отложенный элемент отменяем.
+          cwVirtualActive = false;
+        }
         if (!cwVirtualKeyDown &&
             ((millis() - cwkeyreleasetimer) >= (general_setting.cwdelay * 10UL))) {
           cwVirtualActive = false;
         }
       }
+      cwkeycount = 0;
     }
 
     if (cwkeycount > CW_DEBOUNCE_COUNT) {
       cwkeycount = CW_DEBOUNCE_COUNT;
-
-      if (!cwVirtualKeyDown) {
-        cwVirtualActive = true;
-        cwVirtualKeyDown = true;
-      }
+      cwVirtualActive = true;
+      if (!cwVirtualKeyDown && cwRfReady) cwVirtualKeyDown = true;
     }
     cwsequencer();
     return;
@@ -2327,7 +2331,7 @@ void cw() { // Формирует виртуальный CW и обслужив�
       const int32_t releaseFromElementStart =
         (int32_t)(squeezeReleaseAt - elementStartedAt);
 
-      if (haveLastElement && releaseFromElementStart >= 0 &&
+      if (haveLastElement && cwVirtualKeyDown && releaseFromElementStart >= 0 &&
           (uint32_t)releaseFromElementStart < elementDurationMs) {
         bExtraPending = true;
         bExtraIsDash = !lastElementIsDash;
@@ -2336,8 +2340,16 @@ void cw() { // Формирует виртуальный CW и обслужив�
     squeezeWasActive = false;
   }
 
+  // Если эфирный TX только что подтвердился, начинаем элемент сейчас.
+  if (elementActive && !cwVirtualKeyDown && cwRfReady) {
+    elementStartedAt = now;
+    cwVirtualKeyDown = true;
+    previousdsp = now;
+  }
+
   // Завершение текущей точки или тире.
-  if (elementActive && (now - elementStartedAt) >= elementDurationMs) {
+  if (elementActive && cwVirtualKeyDown &&
+      (now - elementStartedAt) >= elementDurationMs) {
     elementActive = false;
     cwVirtualKeyDown = false;
     lastElementEnd = now;
@@ -2383,15 +2395,17 @@ void cw() { // Формирует виртуальный CW и обслужив�
         else dotMemory = false;
 
         elementDurationMs = nextIsDash ? (dotDurationMs * 3UL) : dotDurationMs;
-        elementStartedAt = now;
         elementActive = true;
 
         lastElementIsDash = nextIsDash;
         haveLastElement = true;
 
         cwVirtualActive = true;
-        cwVirtualKeyDown = true;
-        previousdsp = now;
+        if (cwRfReady) {
+          elementStartedAt = now;
+          cwVirtualKeyDown = true;
+          previousdsp = now;
+        }
       }
     }
 
@@ -2422,10 +2436,11 @@ if (cwVirtualActive && !menu && (general_setting.cwtype & CWT_TX_ENABLE)) { //П
 		  state = true; 
 		  vfosetup(); // Частота двигается на CW_Tone
 		}
-    if (cwkeydown != cwVirtualKeyDown) {
-	  si.out_enable(1, cwVirtualKeyDown, 1);  // Устанавливаем состояние CLK1 по виртуальному ключу.
-	  cwkeydown = cwVirtualKeyDown;     
-	  }
+    const bool txKeyDown = cwVirtualKeyDown && txen;
+    if (cwkeydown != txKeyDown) {
+      si.out_enable(1, txKeyDown, 1);  // CLK1 только после подтверждения TX.
+      cwkeydown = txKeyDown;
+    }
   }  
   else if (cwtxen || cwkeydown) { //выполняется при завершении эфирного CW-сеанса
 	si.out_enable(1, 0, 1);  // Выключаем выход CLK1.
@@ -2436,8 +2451,9 @@ if (cwVirtualActive && !menu && (general_setting.cwtype & CWT_TX_ENABLE)) { //П
 	si.out_enable(1, 1, 1);  // Восстанавливаем выход CLK1.
   }
 
-  // Самоконтроль не зависит от cwtxen и состояния радиопередатчика.
-  const bool monitorKeyDown = cwVirtualActive && cwVirtualKeyDown;
+  // В эфире самоконтроль повторяет фактическое состояние CLK1.
+  // В обучении и меню монитор работает непосредственно от виртуального ключа.
+  const bool monitorKeyDown = cwtxen ? cwkeydown : (cwVirtualActive && cwVirtualKeyDown);
   if (monitorKeyDown && !cwsemitoneen) {
     monitorToneStart((uint16_t)(general_setting.cwtone * 10UL));
     cwsemitoneen = true;
