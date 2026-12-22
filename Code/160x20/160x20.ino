@@ -563,7 +563,7 @@ void catHandleFrame() {
         bool request = data[1] == 0x01;
         if (request != catPttRequest) {
           catPttRequest = request;
-          vfosetup();
+          if (request && !txen) vfosetup();
         }
         catQueueCode(0xFB);
       }
@@ -739,15 +739,15 @@ void txsensor () {
   //Если радио на приеме и нажали ТХ то txen = true
   if (txsens && !txen) {
     txen = true;
-    bpfset();
-    vfosetup();
+    if (ptten || catPttRequest || cwtxen || antTuneActive) bpfset();
+    else vfosetup(); // Радио самостоятельно перешло на TX — готовой настройки не было.
+    if (antTuneActive) monitorToneStart(ANT_TUNE_SHIFT_HZ);
     mainscreen();
   }
   //Если радио на передаче и отпустили ТХ то txen = false
   if (!txsens && txen) {
     txen = false;
-    bpfset();
-    vfosetup();
+    vfosetup(); // Возвращаем RX только после фактического подтверждения.
     mainscreen();
   }
 }
@@ -1639,7 +1639,7 @@ void vfosetup() {
     if (band_setting.mode) f1 -= ANT_TUNE_SHIFT_HZ; // USB
     else f1 += ANT_TUNE_SHIFT_HZ; // LSB
   }
-  else if (!txen) { // Приём
+  else if (!txen && !ptten && !catPttRequest) { // Приём без запроса передачи
     f0 += general_setting.if_shift;
     f1 += general_setting.if_shift;
   }
@@ -2467,9 +2467,7 @@ void pttsensor() {
             monitorToneStop();
             delay(100);
             antTuneActive = false;
-            bpfset();
           }
-          vfosetup();
           state = false;
         }
       }
@@ -2486,12 +2484,8 @@ void pttsensor() {
           delay(100);
           antTuneActive = true;
           digitalWrite(rxenpin, HIGH);
-          vfosetup();
-          monitorToneStart(ANT_TUNE_SHIFT_HZ);
         }
-        else {
-          vfosetup();
-        }
+        vfosetup(); // Предварительно готовим частоту до команды TX.
         state = true;
       }
     }
