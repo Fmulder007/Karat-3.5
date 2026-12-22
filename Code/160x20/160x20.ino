@@ -2129,17 +2129,17 @@ void cw() { // Формирует виртуальный CW и обслужив�
         if (!cwText.elementCount || cwText.elementCount > 5) codeReady = false;
       }
 
-      if (codeReady && cwRfReady) {
+      if (!codeReady) {
+        cwVirtualKeyDown = false;
+        cwText.phase = CW_TEXT_FINISH;
+        cwText.nextAt = now;
+      }
+      else if (cwRfReady) {
         const bool dash = (cwText.pattern & (0x10 >> cwText.elementPos)) != 0;
         cwVirtualKeyDown = true;
         cwText.elementStartedAt = now;
         cwText.elementDurationMs = dash ? (dotDurationMs * 3UL) : dotDurationMs;
         cwText.phase = CW_TEXT_KEY_DOWN;
-      }
-      else {
-        cwVirtualKeyDown = false;
-        cwText.phase = CW_TEXT_FINISH;
-        cwText.nextAt = now;
       }
     }
     else if (cwText.phase == CW_TEXT_KEY_DOWN &&
