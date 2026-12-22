@@ -2214,8 +2214,8 @@ void cw() { // Формирует виртуальный CW и обслужив�
           previousdsp = millis() - screenstep;
         }
         else if (cwkeycount) {
-          // Ключ отпущен до готовности TX: отложенный элемент отменяем.
-          cwVirtualActive = false;
+          // Ключ отпущен до готовности TX: начинаем обычную задержку отпускания.
+          cwkeyreleasetimer = millis();
         }
         if (!cwVirtualKeyDown &&
             ((millis() - cwkeyreleasetimer) >= (general_setting.cwdelay * 10UL))) {
