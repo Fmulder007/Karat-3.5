@@ -2211,7 +2211,6 @@ void cw() { // Формирует виртуальный CW и обслужив�
         if (cwVirtualKeyDown) {
           cwkeyreleasetimer = millis();
           cwVirtualKeyDown = false;
-          previousdsp = millis() - screenstep;
         }
         else if (cwkeycount) {
           // Ключ отпущен до готовности TX: начинаем обычную задержку отпускания.
@@ -2355,7 +2354,6 @@ void cw() { // Формирует виртуальный CW и обслужив�
     lastElementEnd = now;
     haveElementEnd = true;
     cwkeyreleasetimer = now;
-    previousdsp = millis() - screenstep;
   }
 
   // Если сейчас межэлементная пауза завершилась, выбираем следующий элемент.
@@ -2457,10 +2455,12 @@ if (cwVirtualActive && !menu && (general_setting.cwtype & CWT_TX_ENABLE)) { //П
   if (monitorKeyDown && !cwsemitoneen) {
     monitorToneStart((uint16_t)(general_setting.cwtone * 10UL));
     cwsemitoneen = true;
+    previousdsp = millis() - screenstep;
   }
   else if (!monitorKeyDown && cwsemitoneen) {
     monitorToneStop();
     cwsemitoneen = false;
+    previousdsp = millis() - screenstep;
   }
 }
 
