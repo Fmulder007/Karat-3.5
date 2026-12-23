@@ -255,6 +255,7 @@ byte bpf_set = 0;
 
 byte backup_index = 0;
 byte restore_index = 0;
+uint8_t screengrid = 0;
 
 #define MEM_READ  0
 #define MEM_WRITE 1
@@ -410,8 +411,9 @@ void loop() { // Главный цикл
   if (cwVirtualActive) {
     screenstep = 100;
     if (millis() - previousdsp >= screenstep) {
+	  if (!screengrid)screengrid-- else screengrid = 64
       mainscreen();
-      previousdsp = millis();
+      previousdsp = millis();	  
     }
     return;
   }
