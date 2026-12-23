@@ -957,7 +957,6 @@ void readencoder() { // работа с енкодером
             adjustValue(volume, inc, dec, (uint8_t)0, (uint8_t)15);
             general_setting.cwtype =
               (general_setting.cwtype & (uint8_t)~CWT_VOLUME_MASK) | (volume << 4);
-            cw("CQ CQ CQ");
           }
           break;
 
@@ -987,12 +986,10 @@ void readencoder() { // работа с енкодером
 
         case 31: // Настройка CW-Tone, 300–2550 Гц.
           adjustValue(general_setting.cwtone, inc, dec, (uint8_t)30, (uint8_t)255);
-          cw("CQ CQ CQ");
           break;
 
         case 32: // Скорость Paddle, WPM.
           adjustValue(general_setting.cwWPM, inc, dec, (uint8_t)5, (uint8_t)60);
-          cw("CQ CQ CQ");
           break;
 
         case 33: // Настройка делителя импульсов энкодера.
