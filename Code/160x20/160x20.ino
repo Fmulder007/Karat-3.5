@@ -406,6 +406,7 @@ void loop() { // Главный цикл
   battmeter();
   rxtxcontrol();
   txsensor();
+  readencoder();
   if (cwVirtualActive) {
     screenstep = 100;
     if (millis() - previousdsp >= screenstep) {
@@ -418,7 +419,7 @@ void loop() { // Главный цикл
   pttsensor();
   catservice();
   pushknob();
-  readencoder(); //считать енкодер
+  
 
   if (!menu) {
     if (txen) screenstep = 100;
@@ -1628,7 +1629,12 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Восстанов => 10"));
       break;
   }
-  display.update();
+  if (cwVirtualActive) {
+    display.update(0,17,128,32);
+  }
+    else{
+    display.update();
+  }
   //debug();
 
 }
