@@ -961,23 +961,19 @@ void readencoder() { // работа с енкодером
           break;
 
         case 26: // Тип CW-ключа: BUG / Paddle (бит 0).
-          if (inc) general_setting.cwtype |= CWT_PADDLE;
-          if (dec) general_setting.cwtype &= (uint8_t)~CWT_PADDLE;
+          general_setting.cwtype ^= CWT_PADDLE;
           break;
 
         case 27: // Алгоритм Paddle: Iambic A / B (бит 1).
-          if (inc) general_setting.cwtype |= CWT_IAMBIC_B;
-          if (dec) general_setting.cwtype &= (uint8_t)~CWT_IAMBIC_B;
+          general_setting.cwtype ^= CWT_IAMBIC_B;
           break;
 
         case 28: // Раскладка Paddle: Normal / REV (бит 2).
-          if (inc) general_setting.cwtype |= CWT_REVERSE;
-          if (dec) general_setting.cwtype &= (uint8_t)~CWT_REVERSE;
+          general_setting.cwtype ^= CWT_REVERSE;
           break;
 
         case 29: // Выход CW: обучение / TX разрешён (бит 3).
-          if (inc) general_setting.cwtype |= CWT_TX_ENABLE;
-          if (dec) general_setting.cwtype &= (uint8_t)~CWT_TX_ENABLE;
+          general_setting.cwtype ^= CWT_TX_ENABLE;
           break;
 
         case 30: // Настройка CW-Delay.
@@ -997,12 +993,7 @@ void readencoder() { // работа с енкодером
           break;
 
         case 34: // Инверсия энкодера.
-          if (general_setting.reverse_encoder) {
-            general_setting.reverse_encoder = false;
-          }
-          else {
-            general_setting.reverse_encoder = true;
-          }
+          general_setting.reverse_encoder = !general_setting.reverse_encoder;
           newPosition *= (-1);
           break;
 
