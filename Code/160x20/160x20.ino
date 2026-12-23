@@ -256,7 +256,7 @@ byte bpf_set = 0;
 byte backup_index = 0;
 byte restore_index = 0;
 
-static uint8_t screengrid = 32;
+static bool screengrid = 0;
 
 #define MEM_READ  0
 #define MEM_WRITE 1
@@ -409,10 +409,10 @@ void loop() { // Главный цикл
   txsensor();
   screenstep = txen ? 100 : 1000;
   if (cwVirtualActive) {
-    if (millis() - previousdsp >= screenstep) {	
-	powermeter();
-    mainscreen();
-    previousdsp = millis();
+    if (millis() - previousdsp >= screenstep) {
+      powermeter();
+      mainscreen();
+      previousdsp = millis();
     }
     return;
   }
@@ -422,12 +422,12 @@ void loop() { // Главный цикл
   readencoder();
   if (!menu) {
     if (millis() - previousdsp >= screenstep) {
-	powermeter();
-    storetomem();
-    tempsensor();
-    timenow();
-    mainscreen();
-    previousdsp = millis();
+      powermeter();
+      storetomem();
+      tempsensor();
+      timenow();
+      mainscreen();
+      previousdsp = millis();
     }
   }
 }
@@ -1612,7 +1612,8 @@ void mainscreen() { //Процедура рисования главного э�
       break;
   }
   if (cwVirtualActive) {
-    display.update(0,16,128,32);
+    display.update(screengrid ? 64 : 0, 16, screengrid ? 127 : 63, 31);
+    screengrid = !screengrid;
   }
   else {
     display.update();
