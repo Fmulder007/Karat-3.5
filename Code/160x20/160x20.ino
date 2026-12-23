@@ -408,25 +408,19 @@ void loop() { // Главный цикл
   battmeter();
   rxtxcontrol();
   txsensor();
-  readencoder();
+  screenstep = txen ? 100 : 1000;
   if (cwVirtualActive) {
-    screenstep = 20;
     if (millis() - previousdsp >= screenstep) {
       mainscreen();
       previousdsp = millis();
-      
     }
     return;
   }
-
   pttsensor();
   catservice();
   pushknob();
-  
-
+  readencoder();
   if (!menu) {
-    if (txen) screenstep = 100;
-    else screenstep = 1000;
     if (millis() - previousdsp >= screenstep) {
       storetomem();
       tempsensor();
@@ -1620,19 +1614,12 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Восстанов => 10"));
       break;
   }
-if (cwVirtualActive) {
-  display.update(
-    (screengrid & 0x0F) << 3,
-    (screengrid >> 4) << 3,
-    ((screengrid & 0x0F) << 3) + 7,
-    ((screengrid >> 4) << 3) + 7
-  );
-
-  if (++screengrid == 64) screengrid = 32;
-}
-else {
-  display.update();
-}
+  if (cwVirtualActive) {
+    display.update(0,16,128,32);
+  }
+  else {
+    display.update();
+  }
   //debug();
 
 }
