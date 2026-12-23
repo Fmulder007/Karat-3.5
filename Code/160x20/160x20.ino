@@ -1620,19 +1620,19 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Восстанов => 10"));
       break;
   }
-  if (cwVirtualActive) {
-	
-    display.update(
-      (screengrid & 0x0F) << 3,
-      (screengrid >> 4) << 3,
-      ((screengrid & 0x0F) << 3) + 7,
-      ((screengrid >> 4) << 3) + 7
-	  if (++screengrid == 64) screengrid = 32;
-    );
-  }
-  else {
-    display.update();
-  }
+if (cwVirtualActive) {
+  display.update(
+    (screengrid & 0x0F) << 3,
+    (screengrid >> 4) << 3,
+    ((screengrid & 0x0F) << 3) + 7,
+    ((screengrid >> 4) << 3) + 7
+  );
+
+  if (++screengrid == 64) screengrid = 32;
+}
+else {
+  display.update();
+}
   //debug();
 
 }
