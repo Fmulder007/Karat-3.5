@@ -1617,12 +1617,15 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Восстанов => 10"));
       break;
   }
+  /*
   if (cwVirtualActive) {
     display.update(0,17,128,32);
   }
     else{
     display.update();
   }
+  */
+  display.update();
   //debug();
 
 }
