@@ -404,15 +404,15 @@ void setup() {
 
 void loop() { // Главный цикл
   cw();
-  powermeter();
   battmeter();
   rxtxcontrol();
   txsensor();
   screenstep = txen ? 100 : 1000;
   if (cwVirtualActive) {
-    if (millis() - previousdsp >= screenstep) {
-      mainscreen();
-      previousdsp = millis();
+    if (millis() - previousdsp >= screenstep) {	
+	powermeter();
+    mainscreen();
+    previousdsp = millis();
     }
     return;
   }
@@ -422,11 +422,12 @@ void loop() { // Главный цикл
   readencoder();
   if (!menu) {
     if (millis() - previousdsp >= screenstep) {
-      storetomem();
-      tempsensor();
-      timenow();
-      mainscreen();
-      previousdsp = millis();
+	powermeter();
+    storetomem();
+    tempsensor();
+    timenow();
+    mainscreen();
+    previousdsp = millis();
     }
   }
 }
@@ -1094,8 +1095,6 @@ void readencoder() { // работа с енкодером
 }
 
 void powermeter () { // Измеритель уровня выхода
-  //fwdpower = constrain(analogRead(fwdpin), 1, 1023);
-  //revpower = constrain(analogRead(revpin), 1, 1023);
   analogRead(fwdpin);
   fwdpower = (11 * fwdpower + 5 * (analogRead(fwdpin) + 1)) >> 4;
   analogRead(revpin);
@@ -1103,10 +1102,8 @@ void powermeter () { // Измеритель уровня выхода
 }
 
 void battmeter () { // Измеритель напряжения питания
-  //rawbatt = analogRead(mybattpin);
-  rawbatt = (14 * rawbatt + 2 * (analogRead(mybattpin))) >> 4; // Крутой фильтр для усреднения показаний вольтметра!!!
-  //mybatt = map(rawbatt, 0, 1023, 0, general_setting.batt_cal);
-  mybatt = (uint16_t)(((uint32_t)rawbatt * general_setting.batt_cal) / 1023UL);
+  rawbatt = (31 * rawbatt + (analogRead(mybattpin))) >> 5; // Крутой фильтр для усреднения показаний вольтметра!!!
+  mybatt = (uint16_t)(((uint32_t)rawbatt * general_setting.batt_cal) >> 10);
 }
 
 
