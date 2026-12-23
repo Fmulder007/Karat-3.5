@@ -983,7 +983,7 @@ void readencoder() { // работа с енкодером
           break;
 
         case 32: // Скорость Paddle, WPM.
-          adjustValue(general_setting.cwWPM, inc, dec, (uint8_t)5, (uint8_t)60);
+          adjustValue(general_setting.cwWPM, inc, dec, (uint8_t)5, (uint8_t)40);
           break;
 
         case 33: // Настройка делителя импульсов энкодера.
