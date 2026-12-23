@@ -411,9 +411,9 @@ void loop() { // Главный цикл
   if (cwVirtualActive) {
     screenstep = 100;
     if (millis() - previousdsp >= screenstep) {
-	  if (!screengrid)screengrid-- else screengrid = 64
       mainscreen();
-      previousdsp = millis();	  
+      previousdsp = millis();
+      if (++screengrid == 64) screengrid = 0;
     }
     return;
   }
@@ -1619,15 +1619,17 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Восстанов => 10"));
       break;
   }
-  /*
   if (cwVirtualActive) {
-    display.update(0,17,128,32);
+    display.update(
+      (screengrid & 0x0F) << 3,
+      (screengrid >> 4) << 3,
+      ((screengrid & 0x0F) << 3) + 7,
+      ((screengrid >> 4) << 3) + 7
+    );
   }
-    else{
+  else {
     display.update();
   }
-  */
-  display.update();
   //debug();
 
 }
