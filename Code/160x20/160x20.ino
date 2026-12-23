@@ -16,7 +16,7 @@
    Реализовано кольцевое хранение настроек в памяти, для уменьшения износа ячеек EEPROM
    Бекап и восстановление полностью копирует и восстанавливает все настройки всех каналов.
    Реализован прямой ключ и Ямбик манипулятор с настройкой 5-40WPM
-   Телеграф выдаёт "1" на Q8 дешифратора 74HC595 в течении CW передачи. 
+   Телеграф выдаёт "1" на Q8 дешифратора 74HC595 в течении CW передачи.
    CW передача работает в режиме SSB.
    CW посылки формируются на CLK1 выходе 5351 передачей Lo со сдвигом на величину тона CW.
    Так же реализованы режимы Ямбик A/B, реверс Dot/Dash и есть режим обучения, когда трансивер не переходит на CW передачу.
@@ -401,21 +401,30 @@ void setup() {
 }
 
 void loop() { // Главный цикл
+  cw();
+  powermeter();
+  battmeter();
+  rxtxcontrol();
+  txsensor();
+  if (cwVirtualActive) {
+    screenstep = 100;
+    if (millis() - previousdsp >= screenstep) {
+      mainscreen();
+      previousdsp = millis();
+    }
+    return;
+  }
+
   pttsensor();
   catservice();
-  cw();
-  rxtxcontrol();
   pushknob();
   readencoder(); //считать енкодер
-  txsensor();
-  battmeter();
+
   if (!menu) {
     if (txen) screenstep = 100;
     else screenstep = 1000;
     if (millis() - previousdsp >= screenstep) {
       storetomem();
-      //battmeter();
-      powermeter();
       tempsensor();
       timenow();
       mainscreen();
@@ -1632,8 +1641,8 @@ void vfosetup() {
   uint32_t f1 = lo_freq;
 
   if (cwtxen) { // Передача CW
-	if (band_setting.mode) f1 -= general_setting.cwtone * 10UL; // USB
-	else f1 += general_setting.cwtone * 10UL; // LSB
+    if (band_setting.mode) f1 -= general_setting.cwtone * 10UL; // USB
+    else f1 += general_setting.cwtone * 10UL; // LSB
   }
   else if (antTuneActive) { // Настройка антенны
     if (band_setting.mode) f1 -= ANT_TUNE_SHIFT_HZ; // USB
@@ -2039,10 +2048,10 @@ void monitorToneStart(uint16_t frequency) {
 }
 
 /*
-void monitorToneStop() {
+  void monitorToneStop() {
   TCCR1A &= (uint8_t)~(_BV(COM1B1) | _BV(COM1B0));
   digitalWrite(10, LOW);
-}
+  }
 */
 
 void monitorToneStop() {
@@ -2325,8 +2334,8 @@ void cw() { // Формирует виртуальный CW и обслужив�
     if (general_setting.cwtype & CWT_IAMBIC_B) {
       const uint32_t squeezeReleaseAt =
         ((int32_t)(dotReleaseAt - dashReleaseAt) > 0)
-          ? dotReleaseAt
-          : dashReleaseAt;
+        ? dotReleaseAt
+        : dashReleaseAt;
       const int32_t releaseFromElementStart =
         (int32_t)(squeezeReleaseAt - elementStartedAt);
 
@@ -2427,26 +2436,26 @@ void cw() { // Формирует виртуальный CW и обслужив�
 
 // Секвенсор — единственное место, где виртуальный CW связывается с аппаратными выходами.
 void cwsequencer() {
-if (cwVirtualActive && !menu && (general_setting.cwtype & CWT_TX_ENABLE)) { //Проверка условий разрешения выхода в эфир
-	if (!cwtxen){ // Если ещё не на передаче! 
-		  si.out_enable(1, 0, 1);  // Выключаем выход CLK1.
-		  cwtxen = true;
-		  state = true; 
-		  vfosetup(); // Частота двигается на CW_Tone
-		}
+  if (cwVirtualActive && !menu && (general_setting.cwtype & CWT_TX_ENABLE)) { //Проверка условий разрешения выхода в эфир
+    if (!cwtxen) { // Если ещё не на передаче!
+      si.out_enable(1, 0, 1);  // Выключаем выход CLK1.
+      cwtxen = true;
+      state = true;
+      vfosetup(); // Частота двигается на CW_Tone
+    }
     const bool txKeyDown = cwVirtualKeyDown && txen;
     if (cwkeydown != txKeyDown) {
       si.out_enable(1, txKeyDown, 1);  // CLK1 только после подтверждения TX.
       cwkeydown = txKeyDown;
     }
-  }  
+  }
   else if (cwtxen || cwkeydown) { //выполняется при завершении эфирного CW-сеанса
-	si.out_enable(1, 0, 1);  // Выключаем выход CLK1.
+    si.out_enable(1, 0, 1);  // Выключаем выход CLK1.
     cwtxen = false;
     cwkeydown = false;
     state = false;
     vfosetup();  // Возвращаем обычную частоту.
-	si.out_enable(1, 1, 1);  // Восстанавливаем выход CLK1.
+    si.out_enable(1, 1, 1);  // Восстанавливаем выход CLK1.
   }
 
   // В эфире самоконтроль повторяет фактическое состояние CLK1.
