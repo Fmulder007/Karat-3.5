@@ -409,10 +409,10 @@ void loop() { // Главный цикл
   txsensor();
   screenstep = txen ? 100 : 1000;
   if (cwVirtualActive) {
-    if (millis() - previousdsp >= screenstep) {
-      powermeter();
+    if (millis() - previousdsp >= screenstep) {      
       mainscreen();
       previousdsp = millis();
+	  powermeter();
     }
     return;
   }
