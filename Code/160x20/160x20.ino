@@ -1135,6 +1135,13 @@ void drawPowerBar(uint8_t y, uint16_t pixels) {
   }
 }
 
+void menuPrintValue(unsigned long value, const __FlashStringHelper* label) {
+  display.println(value);
+  display.setScale(1);
+  display.print(menu);
+  display.print(label);
+}
+
 void mainscreen() { //Процедура рисования главного экрана
   display.clear();
   display.home();
@@ -1287,10 +1294,7 @@ void mainscreen() { //Процедура рисования главного э�
       break;
 
     case 2: //Меню 2 - шаг настройки
-      display.println(arraystp[general_setting.stp] * 10UL);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Шаг Гц"));
+      menuPrintValue(arraystp[general_setting.stp] * 10UL, F(" Шаг Гц"));
       break;
 
     case 3: //Меню 3 - LSB|USB
@@ -1343,28 +1347,15 @@ void mainscreen() { //Процедура рисования главного э�
 
     //-----------------------------USER MENU Display-------------------------//
     case 20: //Настройка min_freq
-      display.println(band_setting.min_freq * 100);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Мин. Частота "));
-      drawIcon8x8(0);
-      display.print(F("кГц"));
+      menuPrintValue(band_setting.min_freq * 100, F(" Мин. Частота"));
       break;
 
     case 21: //Настройка maxfreq
-      display.println(band_setting.max_freq * 100);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Макс. Частота "));
-      drawIcon8x8(0);
-      display.print(F("кГц"));
+      menuPrintValue(band_setting.max_freq * 100, F(" Макс. Частота"));
       break;
 
     case 22: //Количество каналов
-      display.println(general_setting.number_of_bands);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Всего каналов"));
+      menuPrintValue(general_setting.number_of_bands, F(" Всего каналов"));
       break;
 
 
@@ -1385,10 +1376,7 @@ void mainscreen() { //Процедура рисования главного э�
       break;
 
     case 25: // Громкость самоконтроля.
-      display.println((general_setting.cwtype & CWT_VOLUME_MASK) >> 4);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Громкость СК"));
+      menuPrintValue((general_setting.cwtype & CWT_VOLUME_MASK) >> 4, F(" Громкость СК"));
       break;
 
     case 26: // Тип CW-ключа Прямой / Ямбик.
@@ -1440,31 +1428,19 @@ void mainscreen() { //Процедура рисования главного э�
       break;
 
     case 30: // Настройка CW-Delay.
-      display.println(general_setting.cwdelay * 10);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Задержка CW"));
+      menuPrintValue(general_setting.cwdelay * 10, F(" Задержка CW"));
       break;
 
     case 31: // Настройка CW-Tone.
-      display.println(general_setting.cwtone * 10);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Тон CW Гц"));
+      menuPrintValue(general_setting.cwtone * 10, F(" Тон CW Гц"));
       break;
 
     case 32: // Скорость Ямбик.
-      display.println(general_setting.cwWPM);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Ямбик WPM"));
+      menuPrintValue(general_setting.cwWPM, F(" Ямбик WPM"));
       break;
 
     case 33: // Делитель импульсов энкодера.
-      display.println(general_setting.mem_enc_div);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" !Делитель энкодера!"));
+      menuPrintValue(general_setting.mem_enc_div, F(" !Делитель энкодера!"));
       break;
 
     case 34: // Инверсия энкодера.
@@ -1561,49 +1537,27 @@ void mainscreen() { //Процедура рисования главного э�
       break;
 
     case 107: //Настройка b1 bpf
-      display.println(general_setting.b1 * 100);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Граница ДПФ1 "));
-      display.print(F("кГц"));
+      menuPrintValue(general_setting.b1 * 100, F(" Граница ДПФ1"));
       break;
 
     case 108: //Настройка b2 bpf
-      display.println(general_setting.b2 * 100);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Граница ДПФ2 "));
-      display.print(F("кГц"));
+      menuPrintValue(general_setting.b2 * 100, F(" Граница ДПФ2"));
       break;
 
     case 109: //Настройка b3 bpf
-      display.println(general_setting.b3 * 100);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Граница ДПФ3 "));
-      display.print(F("кГц"));
+      menuPrintValue(general_setting.b3 * 100, F(" Граница ДПФ3"));
       break;
 
     case 110: //Настройка b4 bpf
-      display.println(general_setting.b4 * 100);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Граница ДПФ4 "));
-      display.print(F("кГц"));
+      menuPrintValue(general_setting.b4 * 100, F(" Граница ДПФ4"));
       break;
 
     case 111: //Backup Setting
-      display.println(backup_index);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Резерв => 10"));
+      menuPrintValue(backup_index, F(" Резерв => 10"));
       break;
 
     case 112: //Restore setting
-      display.println(restore_index);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Восстанов => 10"));
+      menuPrintValue(restore_index, F(" Восстанов => 10"));
       break;
   }
   /*
