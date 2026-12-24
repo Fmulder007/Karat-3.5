@@ -47,3 +47,36 @@
 - Отпускание BUG снимает виртуальный ключ только после истечения минимальной длительности точки. Затем штатно отсчитывается `cwdelay`.
 - Используются существующие `cwVirtualKeyDown`, `cwkeyreleasetimer`, `cwkeydown` и `cwWPM`; новые флаги и таймеры не добавляются.
 - Изменение относится только к обычному BUG-ключу. Логику Paddle/Iambic, текстовую передачу, CAT, PTT и остальную работу секвенсора не менять.
+
+## Автоматическая сборка 160x20 в GitHub Actions
+
+### Цель
+
+Собирать прошивку `Code/160x20` на GitHub при изменениях в `main`, при Pull Request в `main` и вручную. Результат успешной сборки — отдельный GitHub Actions Artifact с HEX-файлом.
+
+### Зафиксированная среда сборки
+
+- Arduino CLI: версия 1.5.1.
+- Пакет плат: GyverCore 2.0.4 из официального индекса `https://alexgyver.github.io/package_GyverCore_index.json`.
+- Плата: `GyverCore:avr:nano` (ATmega328 based).
+- Параметры FQBN:
+  `boot=no,clock=external_16,serial=gyverUart,compiler_version=avrgcc8,timers=yes_millis,init=enable,es=enabled,bod=bod_2_7,co=disabled`.
+- Собирать только `Code/160x20`; исходники и библиотеку Si5351 не изменять.
+- Не записывать фьюзы и не выполнять прошивку МК из GitHub Actions. Workflow только компилирует HEX и публикует его как Artifact.
+- Версию GyverCore и параметры платы не обновлять автоматически.
+
+### Памятка перед программированием ATmega328P
+
+В `Code/160x20/README.md` записать профиль и значения:
+
+- LOCK: `0xFF` — lock-биты не запрограммированы, защита памяти не включена.
+- EXTENDED: `0xFD` — BODLEVEL `101`, номинально 2,7 В.
+- HIGH: `0xD7` — EEPROM сохраняется при Chip Erase (EESAVE=0), загрузчик не используется (BOOT=111).
+- LOW: `0xFF` — внешний тактовый источник 16 МГц, делитель CKDIV8 выключен, вывод CKOUT выключен.
+
+Отдельно пояснить, что LOCK — не fuse byte, HEX не содержит настроек фьюзов, а при выборе Without bootloader прошивка загружается программатором ISP.
+
+### Файлы
+
+- `.github/workflows/build-160x20.yml` — автоматическая сборка и публикация HEX как Artifact.
+- `Code/160x20/README.md` — параметры локальной/CI-сборки и фьюзы перед программированием.
