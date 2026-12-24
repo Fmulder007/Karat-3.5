@@ -1,0 +1,70 @@
+name: Build Karat-3.5 160x20
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "Code/160x20/**"
+      - ".github/workflows/build-160x20.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Code/160x20/**"
+      - ".github/workflows/build-160x20.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-160x20-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # GyverCore 2.0.4 AVR-GCC 8.3.0 is packaged as Windows .exe tools.
+    runs-on: windows-latest
+    env:
+      GYVERCORE_INDEX: https://alexgyver.github.io/package_GyverCore_index.json
+      FQBN: "GyverCore:avr:nano:boot=no,clock=external_16,serial=gyverUart,compiler_version=avrgcc8,timers=yes_millis,init=enable,es=enabled,bod=bod_2_7,co=disabled"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+        with:
+          version: "1.5.1"
+
+      - name: Install GyverCore 2.0.4
+        shell: pwsh
+        run: |
+          arduino-cli core update-index --additional-urls "$env:GYVERCORE_INDEX"
+          arduino-cli core install GyverCore:avr@2.0.4 --additional-urls "$env:GYVERCORE_INDEX"
+
+      - name: Show selected board profile
+        shell: pwsh
+        run: arduino-cli board details --fqbn "$env:FQBN"
+
+      - name: Compile 160x20
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP "karat-160x20"
+          New-Item -ItemType Directory -Force -Path $output | Out-Null
+          arduino-cli compile --fqbn "$env:FQBN" --output-dir "$output" "Code/160x20"
+          $hexFiles = Get-ChildItem -Path $output -Filter "*.hex" -File
+          if (-not $hexFiles) {
+            throw "Compilation finished without producing a HEX file."
+          }
+          $hexFiles | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: Upload HEX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Karat-3.5-160x20-HEX
+          path: ${{ runner.temp }}/karat-160x20/*.hex
+          if-no-files-found: error
+          retention-days: 30

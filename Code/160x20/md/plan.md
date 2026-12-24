@@ -80,3 +80,7 @@
 
 - `.github/workflows/build-160x20.yml` — автоматическая сборка и публикация HEX как Artifact.
 - `Code/160x20/README.md` — параметры локальной/CI-сборки и фьюзы перед программированием.
+
+### Уточнение по среде GitHub Actions
+
+Профиль AVR-GCC 8.3.0 в GyverCore 2.0.4 содержит Windows-исполняемые файлы `.exe` и задаёт путь к ним через `compiler.path={runtime.platform.path}/tools/avr-gcc/bin/`. Поэтому для совпадения с Arduino IDE использовать `windows-latest`, а не Ubuntu runner. В workflow закрепить Arduino CLI 1.5.1 и сохранить HEX как Actions Artifact; запись фьюзов и программирование МК не выполнять.
