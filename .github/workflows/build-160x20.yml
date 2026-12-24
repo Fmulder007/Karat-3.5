@@ -5,18 +5,26 @@ on:
     branches:
       - main
     paths:
-      - "Code/160x20/**"
-      - ".github/workflows/build-160x20.yml"
+      - "Code/160x20/*.ino"
+      - "Code/160x20/*.h"
+      - "Code/160x20/*.c"
+      - "Code/160x20/*.cpp"
+      - "Code/160x20/*.S"
+      - "Code/160x20/src/**"
   pull_request:
     branches:
       - main
     paths:
-      - "Code/160x20/**"
-      - ".github/workflows/build-160x20.yml"
+      - "Code/160x20/*.ino"
+      - "Code/160x20/*.h"
+      - "Code/160x20/*.c"
+      - "Code/160x20/*.cpp"
+      - "Code/160x20/*.S"
+      - "Code/160x20/src/**"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-160x20-${{ github.ref }}
@@ -60,6 +68,26 @@ jobs:
             throw "Compilation finished without producing a HEX file."
           }
           $hexFiles | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: Publish HEX beside the sketch
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        shell: pwsh
+        run: |
+          # Rebase the generated HEX onto the current main so unrelated commits made during the build are preserved.
+          git fetch origin main
+          git checkout -B main origin/main
+          Copy-Item -Path "$env:RUNNER_TEMP/karat-160x20/*.hex" -Destination "Code/160x20/" -Force
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Code/160x20/*.hex
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "Update 160x20 HEX firmware"
+            git push origin main
+          } else {
+            Write-Host "HEX files are already up to date."
+          }
 
       - name: Upload HEX artifact
         uses: actions/upload-artifact@v4
