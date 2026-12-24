@@ -2198,24 +2198,27 @@ void cw() { // Формирует виртуальный CW и обслужив�
     return;
   }
 
-  // BUG: прежняя логика обычного вертикального ключа.
-  // Сохранена исходная фильтрация; результат задаётся виртуальными состояниями.
+  // BUG: короткое подтверждённое нажатие не короче точки Paddle.
   if (!(general_setting.cwtype & CWT_PADDLE)) {
+    const uint32_t now = millis();
+    const uint32_t dotDurationMs = 1200UL / (general_setting.cwWPM < 5 ? 5 : general_setting.cwWPM);
+
     if (!menu && !morsePlaying && !digitalRead (dotpin)) { // BUG доступен только в меню 0 и вне автопередачи
       cwkeycount++;
     }
     else {
       if (cwVirtualActive && !morsePlaying) {
         if (cwVirtualKeyDown) {
-          cwkeyreleasetimer = millis();
-          cwVirtualKeyDown = false;
+          if ((!cwRfRoute || cwkeydown) && (now - cwkeyreleasetimer >= dotDurationMs)) {
+            cwkeyreleasetimer = now;
+            cwVirtualKeyDown = false;
+          }
         }
         else if (cwkeycount) {
-          // Ключ отпущен до готовности TX: начинаем обычную задержку отпускания.
-          cwkeyreleasetimer = millis();
+          cwkeyreleasetimer = now;
         }
         if (!cwVirtualKeyDown &&
-            ((millis() - cwkeyreleasetimer) >= (general_setting.cwdelay * 10UL))) {
+            (now - cwkeyreleasetimer >= (general_setting.cwdelay * 10UL))) {
           cwVirtualActive = false;
         }
       }
@@ -2225,7 +2228,10 @@ void cw() { // Формирует виртуальный CW и обслужив�
     if (cwkeycount > CW_DEBOUNCE_COUNT) {
       cwkeycount = CW_DEBOUNCE_COUNT;
       cwVirtualActive = true;
-      if (!cwVirtualKeyDown && cwRfReady) cwVirtualKeyDown = true;
+      if (!cwVirtualKeyDown) {
+        cwkeyreleasetimer = now;
+        cwVirtualKeyDown = true;
+      }
     }
     cwsequencer();
     return;
@@ -2436,6 +2442,7 @@ void cwsequencer() {
     if (cwkeydown != txKeyDown) {
       si.out_enable(1, txKeyDown, 1);  // CLK1 только после подтверждения TX.
       cwkeydown = txKeyDown;
+      if (txKeyDown) cwkeyreleasetimer = millis();
     }
   }
   else if (cwtxen || cwkeydown) { //выполняется при завершении эфирного CW-сеанса
