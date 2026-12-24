@@ -74,7 +74,7 @@ jobs:
         shell: pwsh
         run: |
           # Rebase the generated HEX onto the current main so unrelated commits made during the build are preserved.
-          git fetch origin main
+          git fetch origin +refs/heads/main:refs/remotes/origin/main
           git checkout -B main origin/main
           Copy-Item -Path "$env:RUNNER_TEMP/karat-160x20/*.hex" -Destination "Code/160x20/" -Force
 
