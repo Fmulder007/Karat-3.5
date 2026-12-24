@@ -256,7 +256,7 @@ byte bpf_set = 0;
 byte backup_index = 0;
 byte restore_index = 0;
 
-static bool screengrid = 0;
+static uint8_t screengrid = 0;
 
 #define MEM_READ  0
 #define MEM_WRITE 1
@@ -407,19 +407,21 @@ void loop() { // Главный цикл
   battmeter();
   rxtxcontrol();
   txsensor();
+  readencoder();
+  pushknob();
   screenstep = txen ? 100 : 1000;
   if (cwVirtualActive) {
-    if (millis() - previousdsp >= screenstep) {      
+    if (millis() - previousdsp >= screenstep) {
       mainscreen();
       previousdsp = millis();
-	  powermeter();
+      powermeter();
     }
     return;
   }
   pttsensor();
   catservice();
-  pushknob();
-  readencoder();
+  //pushknob();
+  //readencoder();
   if (!menu) {
     if (millis() - previousdsp >= screenstep) {
       powermeter();
@@ -956,6 +958,7 @@ void readencoder() { // работа с енкодером
             general_setting.cwtype =
               (general_setting.cwtype & (uint8_t)~CWT_VOLUME_MASK) | (volume << 4);
           }
+          cw("CQ CQ CQ");
           break;
 
         case 26: // Тип CW-ключа: BUG / Paddle (бит 0).
@@ -978,12 +981,14 @@ void readencoder() { // работа с енкодером
           adjustValue(general_setting.cwdelay, inc, dec, (uint8_t)10, (uint8_t)255);
           break;
 
-        case 31: // Настройка CW-Tone, 300–2550 Гц.
-          adjustValue(general_setting.cwtone, inc, dec, (uint8_t)30, (uint8_t)255);
+        case 31: // Настройка CW-Tone, 300–1500 Гц.
+          adjustValue(general_setting.cwtone, inc, dec, (uint8_t)30, (uint8_t)150);
+          cw("CQ CQ CQ");
           break;
 
-        case 32: // Скорость Paddle, WPM.
+        case 32: // Скорость Paddle, 5-40 WPM.
           adjustValue(general_setting.cwWPM, inc, dec, (uint8_t)5, (uint8_t)40);
+          cw("CQ CQ CQ");
           break;
 
         case 33: // Настройка делителя импульсов энкодера.
@@ -1202,21 +1207,11 @@ void mainscreen() { //Процедура рисования главного э�
             }
           }
         }
-        //display.rect(x00, 23, x00 + map(fwdpower, 1, 1024, 0, (127-x00)), 26, OLED_FILL);
-        //display.rect(x00, 28, x00 + map(revpower, 1, 1024, 0, (127-x00)), 31, OLED_FILL);
 
-        //uint16_t fwdPixels = map(fwdpower, 1, 744, 0, (128-x00)<<2);
-        //uint16_t revPixels = map(revpower, 1, 744, 0, (128-x00)<<2);
 
         uint16_t fwdPixels = fwdpower / 3;
         uint16_t revPixels = revpower / 3;
 
-        //if (fwdPixels >= 4) display.rect(x00, 23, x00 + (fwdPixels >> 2) - 1, 26, OLED_FILL);
-        //if (fwdPixels & 3) display.rect(x00 + (fwdPixels >> 2), 27 - (fwdPixels & 3), x00 + (fwdPixels >> 2), 26, OLED_FILL);
-
-
-        //if (revPixels >= 4) display.rect(x00, 28, x00 + (revPixels >> 2) - 1, 31, OLED_FILL);
-        //if (revPixels & 3) display.rect(x00 + (revPixels >> 2), 32 - (revPixels & 3), x00 + (revPixels >> 2), 31, OLED_FILL);
 
         drawPowerBar(23, fwdPixels);
         drawPowerBar(28, revPixels);
@@ -1611,15 +1606,53 @@ void mainscreen() { //Процедура рисования главного э�
       display.print(F(" Восстанов => 10"));
       break;
   }
-  if (cwVirtualActive) {
+  /*
+    if (cwVirtualActive) {
     display.update(screengrid ? 64 : 0, 16, screengrid ? 127 : 63, 31);
     screengrid = !screengrid;
-  }
-  else {
+    }
+    else {
     display.update();
-  }
-  //debug();
+    }
+  */
 
+  /*
+    if (cwVirtualActive) {
+      if (menu) {
+        uint8_t x = (screengrid & 1) << 6;
+        uint8_t y = (screengrid & 2) << 3;
+        display.update(x, y, x + 63, y + 15);
+        screengrid = (screengrid + 1) & 3;
+      }
+      else {
+        uint8_t x = (screengrid & 1) << 6;
+        display.update(x, 16, x + 63, 31);
+        screengrid = (screengrid + 1) & 1;
+      }
+    }
+    else {
+      display.update();
+    }
+  */
+  uint8_t x0 = 0, y0 = 0, x1 = 127, y1 = 31;
+
+  if (cwVirtualActive) {
+    x0 = (screengrid & 1) << 6;
+    x1 = x0 + 63;
+
+    if (menu) {
+      y0 = (screengrid & 2) << 3;
+      y1 = y0 + 15;
+      screengrid = (screengrid + 1) & 3;
+    }
+    else {
+      y0 = 16;
+      y1 = 31;
+      screengrid = (screengrid + 1) & 1;
+    }
+  }
+  
+  display.update(x0, y0, x1, y1);
 }
 
 void vfosetup() {
