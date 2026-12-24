@@ -11,6 +11,7 @@ on:
       - "Code/160x20/*.cpp"
       - "Code/160x20/*.S"
       - "Code/160x20/src/**"
+      - ".github/workflows/build-160x20.yml"
   pull_request:
     branches:
       - main
@@ -21,6 +22,7 @@ on:
       - "Code/160x20/*.cpp"
       - "Code/160x20/*.S"
       - "Code/160x20/src/**"
+      - ".github/workflows/build-160x20.yml"
   workflow_dispatch:
 
 permissions:
