@@ -1136,6 +1136,7 @@ void drawPowerBar(uint8_t y, uint16_t pixels) {
 }
 
 void menuPrintValue(unsigned long value, const __FlashStringHelper* label) {
+  if (value > 99999UL) display.setScale(2);
   display.println(value);
   display.setScale(1);
   display.print(menu);
@@ -1496,49 +1497,49 @@ void mainscreen() { //Процедура рисования главного э�
       break;
 
     case 103: //Настройка калибровки кварца
-      display.setScale(2);
+      //display.setScale(2);
       menuPrintValue(general_setting.Si_Xtall_Freq, F("Калибровка кварца Гц"));
       /*display.println(general_setting.Si_Xtall_Freq);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Калибровка кварца"));
-      drawIcon8x8(0);
-      display.print(F("Гц"));*/
+        display.setScale(1);
+        display.print(menu);
+        display.print(F(" Калибровка кварца"));
+        drawIcon8x8(0);
+        display.print(F("Гц"));*/
       break;
 
 
     case 104: //Настройка LO LSB
-      display.setScale(2);
+      //display.setScale(2);
       menuPrintValue(general_setting.lsb_lo_freq, F("Опора НБП Гц"));
       /*display.println(general_setting.lsb_lo_freq);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Опора НБП"));
-      drawIcon8x8(0);
-      display.print(F("Гц"));*/
+        display.setScale(1);
+        display.print(menu);
+        display.print(F(" Опора НБП"));
+        drawIcon8x8(0);
+        display.print(F("Гц"));*/
       break;
 
 
     case 105: //Настройка LO USB
-      display.setScale(2);
+      //display.setScale(2);
       menuPrintValue(general_setting.usb_lo_freq, F("Опора ВБП Гц"));
       /*display.println(general_setting.usb_lo_freq);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Опора ВБП"));
-      drawIcon8x8(0);
-      display.print(F("Гц"));*/
+        display.setScale(1);
+        display.print(menu);
+        display.print(F(" Опора ВБП"));
+        drawIcon8x8(0);
+        display.print(F("Гц"));*/
       break;
 
     case 106: //Настройка BFO
-      display.setScale(2);
+      //display.setScale(2);
       menuPrintValue(general_setting.bfo_freq, F("Опора 2ПЧ Гц"));
       /*display.println(general_setting.bfo_freq);
-      display.setScale(1);
-      display.print(menu);
-      display.print(F(" Опора 2ПЧ "));
-      drawIcon8x8(0);
-      display.print(F("Гц"));*/
+        display.setScale(1);
+        display.print(menu);
+        display.print(F(" Опора 2ПЧ "));
+        drawIcon8x8(0);
+        display.print(F("Гц"));*/
       break;
 
     case 107: //Настройка b1 bpf
@@ -1610,7 +1611,7 @@ void mainscreen() { //Процедура рисования главного э�
       screengrid = (screengrid + 1) & 1;
     }
   }
-  
+
   display.update(x0, y0, x1, y1);
 }
 
