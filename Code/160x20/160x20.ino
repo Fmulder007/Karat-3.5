@@ -1600,7 +1600,7 @@ void mainscreen() { //Процедура рисования главного э�
     x0 = (screengrid & 1) << 6;
     x1 = x0 + 63;
 
-    if (menu) {
+    /*if (menu) {
       y0 = (screengrid & 2) << 3;
       y1 = y0 + 15;
       screengrid = (screengrid + 1) & 3;
@@ -1609,7 +1609,10 @@ void mainscreen() { //Процедура рисования главного э�
       y0 = 16;
       y1 = 31;
       screengrid = (screengrid + 1) & 1;
-    }
+    }*/
+	y0 = (screengrid & 2) << 3;
+    y1 = y0 + 15;
+    screengrid = (screengrid + 1) & 3;
   }
 
   display.update(x0, y0, x1, y1);
